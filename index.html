@@ -1,91 +1,425 @@
-<!-- ... existing code ... -->
+<!DOCTYPE html>
+<html lang="ko">
+<head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>청소년부 천국 상금 퀘스트 · 만나 허브 (실전 운영판 v4)</title>
+  <title>청소년부 천국 상금 퀘스트 · 만나 허브</title>
   <style>
-<!-- ... existing code ... -->
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #4f46e5;
+      --primary-dark: #4338ca;
+      --primary-soft: #eef2ff;
+      --gold: #f59e0b;
+      --gold-dark: #b45309;
+      --gold-soft: #fef3c7;
+      --emerald: #10b981;
+      --emerald-soft: #d1fae5;
+      --rose: #e11d48;
+      --rose-soft: #ffe4e6;
+      --slate-soft: #f1f5f9;
+      --radius: 18px;
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #e2e8f0;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+      line-height: 1.5;
+      /* 부드러운 전체 페이지 스크롤 보장 (overflow:hidden, height:100vh 금지) */
+      overflow-x: hidden;
+      min-height: 100%;
+    }
+
     button {
+      font-family: inherit;
       cursor: pointer;
       border: none;
       background: none;
       padding: 0;
+      color: inherit;
     }
 
-    /* 모바일(iOS Safari 등) 입력 시 자동 확대 방지: 16px 이상 고정 */
+    /* 모바일(iOS Safari) 입력 시 자동 확대 방지 */
     input, select, textarea {
+      font-family: inherit;
       font-size: 16px !important;
+      color: var(--text);
     }
 
-    /* =========================================================================
-       2. 앱 셸 & 고정 내비게이션
-       ========================================================================= */
-<!-- ... existing code ... -->
-    /* =========================================================================
-       5. 모달 & 토스트 (고정 헤더/하단 액션바 + 중간 영역만 스크롤)
-       ========================================================================= */
+    /* 앱 셸 */
+    .app-shell {
+      max-width: 560px;
+      min-height: 100vh;
+      margin: 0 auto;
+      background: var(--bg);
+      box-shadow: 0 0 40px rgba(15, 23, 42, 0.12);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* 상단 헤더 */
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), #7c3aed);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    /* 본문 */
+    .main-content {
+      flex: 1 0 auto;
+      padding: 16px 16px 96px;
+    }
+
+    /* 하단 4탭 네비게이션 */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 560px;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    }
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 4px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      position: relative;
+    }
+    .nav-btn.active {
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .nav-btn .nav-ico { font-size: 19px; line-height: 1; }
+    .nav-dot {
+      position: absolute;
+      top: 4px;
+      right: 18%;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--rose);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 카드 & 레이아웃 유틸 */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+    .hero-card {
+      background: linear-gradient(135deg, #4338ca 0%, #4f46e5 55%, #6366f1 100%);
+      color: #fff;
+      border: none;
+      border-radius: 22px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 12px 26px rgba(79, 70, 229, 0.25);
+    }
+    .section-title {
+      font-size: 15px;
+      font-weight: 800;
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .row-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .flex-wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .stack { display: flex; flex-direction: column; gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .text-xs { font-size: 12px; }
+    .text-sm { font-size: 13px; }
+    .text-muted { color: var(--muted); }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .mt-2 { margin-top: 8px; }
+    .mt-3 { margin-top: 12px; }
+    .mb-2 { margin-bottom: 8px; }
+    .mb-3 { margin-bottom: 12px; }
+
+    /* 배지 */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .b-primary { background: var(--primary-soft); color: var(--primary); }
+    .b-gold { background: var(--gold-soft); color: var(--gold-dark); }
+    .b-emerald { background: var(--emerald-soft); color: #065f46; }
+    .b-rose { background: var(--rose-soft); color: var(--rose); }
+    .b-slate { background: var(--slate-soft); color: #475569; }
+
+    /* 버튼 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 800;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-block { width: 100%; }
+    .btn-sm { padding: 7px 11px; font-size: 12px; border-radius: 10px; }
+    .btn-xs { padding: 5px 9px; font-size: 11px; border-radius: 8px; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary-soft { background: var(--primary-soft); color: var(--primary); }
+    .btn-gold { background: var(--gold); color: #fff; }
+    .btn-emerald { background: var(--emerald); color: #fff; }
+    .btn-rose { background: var(--rose); color: #fff; }
+    .btn-rose-soft { background: var(--rose-soft); color: var(--rose); }
+    .btn-soft { background: var(--slate-soft); color: #334155; }
+    .btn-dark { background: #0f172a; color: #fff; }
+
+    /* 입력 요소 */
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      outline: none;
+    }
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    }
+
+    /* 퀘스트 카드 */
+    .quest-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .quest-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .quest-num {
+      width: 40px;
+      height: 40px;
+      border-radius: 13px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+    .quest-title { font-size: 14px; font-weight: 800; color: var(--text); }
+    .quest-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* 서브탭 */
+    .subtabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 12px;
+    }
+    .subtab-btn {
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .subtab-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    /* 랭킹 바 */
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      background: var(--slate-soft);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), #818cf8);
+      border-radius: 999px;
+    }
+
+    /* 3x3 빙고 */
+    .bingo-3x3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .bingo-cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: #f8fafc;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .bingo-cell.done {
+      background: var(--emerald-soft);
+      border-color: var(--emerald);
+      color: #065f46;
+    }
+
+    /* 모달 (배경 클릭 닫힘 불가, 고정 헤더/푸터 + 스크롤 본문) */
     .modal-overlay {
       position: fixed;
       inset: 0;
-      z-index: 70;
+      z-index: 80;
       background: rgba(15, 23, 42, 0.58);
       backdrop-filter: blur(3px);
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 14px;
     }
-
     .modal-box {
       width: 100%;
       max-width: 460px;
-      max-height: 88dvh;
+      max-height: 90vh;
+      background: #fff;
+      border-radius: 22px;
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      background: #fff;
-      border-radius: 24px;
-      padding: 0;
-      box-shadow: 0 24px 50px rgba(15, 23, 42, 0.25);
-      animation: popIn 0.18s ease-out;
+      box-shadow: 0 24px 50px rgba(15, 23, 42, 0.28);
     }
-
     .modal-head {
       flex-shrink: 0;
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 16px 20px;
-      border-bottom: 1px solid var(--border);
       gap: 8px;
       background: #fff;
     }
-    .modal-title { font-size: 16px; font-weight: 800; margin: 0; }
+    .modal-title { margin: 0; font-size: 16px; font-weight: 800; }
     .modal-close {
-      width: 36px;
-      height: 36px;
+      width: 34px;
+      height: 34px;
       border-radius: 50%;
-      background: #f1f5f9;
+      background: var(--slate-soft);
       color: #334155;
       font-size: 16px;
       font-weight: 800;
-      flex-shrink: 0;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      flex-shrink: 0;
     }
-    .modal-close:active { background: #e2e8f0; }
-
     .modal-body {
       flex: 1 1 auto;
+      max-height: 70vh;
       overflow-y: auto;
-      overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
-      padding: 18px 20px;
+      padding: 16px 18px;
     }
-
     .modal-foot {
       flex-shrink: 0;
-      padding: 12px 20px;
+      padding: 12px 18px;
       border-top: 1px solid var(--border);
       background: #f8fafc;
       display: flex;
@@ -101,817 +435,2035 @@
       color: var(--rose);
       border: 1px solid #fecdd3;
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 800;
       margin-bottom: 12px;
     }
     .form-err.show { display: block; }
 
+    /* 토스트 */
     .toast-root {
-<!-- ... existing code ... -->
-      startChargeTimer(studentId) {
-        const map = JSON.parse(localStorage.getItem(CHARGE_KEY) || '{}');
-        map[studentId] = Date.now();
-        localStorage.setItem(CHARGE_KEY, JSON.stringify(map));
-      },
-
-      fastForwardChargeTimer(studentId, minutes) {
-        const map = JSON.parse(localStorage.getItem(CHARGE_KEY) || '{}');
-        if (!map[studentId]) return;
-        map[studentId] -= minutes * 60 * 1000;
-        localStorage.setItem(CHARGE_KEY, JSON.stringify(map));
-      },
-
-      clearChargeTimer(studentId) {
-<!-- ... existing code ... -->
-    let chargeInterval = null;
-    function clearChargeInterval() {
-      if (chargeInterval) { clearInterval(chargeInterval); chargeInterval = null; }
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      width: calc(100% - 28px);
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
     }
+    .toast {
+      background: #0f172a;
+      color: #fff;
+      padding: 11px 14px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+      border-left: 4px solid var(--emerald);
+    }
+    .toast.error { background: var(--rose); border-left-color: #fff; }
+    .toast.info { background: var(--primary); border-left-color: #fff; }
 
-    function showModalError(id, msg) {
-      const el = document.getElementById(id);
-      if (!el) return;
-      if (msg) {
-        el.textContent = '⚠️ ' + msg;
-        el.classList.add('show');
-      } else {
-        el.textContent = '';
-        el.classList.remove('show');
+    /* 에러 복구 배너 */
+    .error-banner {
+      background: #fff1f2;
+      border: 2px solid #f43f5e;
+      color: #881337;
+      border-radius: 16px;
+      padding: 18px;
+      margin: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <div style="padding:40px 20px;text-align:center;color:#64748b;font-weight:700;">
+      청소년부 만나 허브를 불러오는 중입니다...
+    </div>
+  </div>
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toast-root"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =======================================================================
+         0. 전역 오류 안전망 (절대 하얀 빈 화면이 나오지 않도록 복구 UI 제공)
+         ======================================================================= */
+      const STORAGE_KEY = 'youth_manna_hub_v5_safe';
+      const CHARGE_KEY = 'youth_manna_charge_v5_safe';
+
+      function showFatalRecovery(errMsg) {
+        const app = document.getElementById('app');
+        if (!app) return;
+        app.innerHTML =
+          '<div class="error-banner">' +
+            '<h3 style="margin:0 0 8px;font-size:16px;">⚠️ 화면 표시 중 오류가 발생했습니다</h3>' +
+            '<p style="margin:0 0 12px;font-size:13px;">저장된 데이터가 손상되었거나 브라우저 제한이 발생했습니다. 아래 버튼을 눌러 안전하게 복구하세요.</p>' +
+            '<pre style="background:#fff;padding:10px;border-radius:8px;font-size:11px;overflow:auto;margin:0 0 12px;">' + escapeHtml(String(errMsg || 'Unknown error')) + '</pre>' +
+            '<button type="button" id="fatal-reset-btn" class="btn btn-rose btn-block">🔄 저장 데이터 초기화 후 복구</button>' +
+          '</div>';
+        const btn = document.getElementById('fatal-reset-btn');
+        if (btn) {
+          btn.addEventListener('click', function () {
+            try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(CHARGE_KEY); } catch (e) {}
+            location.reload();
+          });
+        }
       }
-    }
 
-    function closeModal() {
-      clearChargeInterval();
-      document.getElementById('modal-root').innerHTML = '';
-    }
-<!-- ... existing code ... -->
-    function openConfirm({ title, desc, okText = '확인', danger = false, onOk }) {
-      document.getElementById('modal-root').innerHTML = `
-        <div class="modal-overlay">
-          <div class="modal-box" style="max-width:360px;">
-            <div class="modal-head">
-              <h3 class="modal-title">${title}</h3>
-              <button type="button" id="cf-x" class="modal-close" aria-label="닫기">✕</button>
-            </div>
-            <div class="modal-body">
-              <p class="text-xs text-muted" style="margin:0;line-height:1.6;">${desc}</p>
-            </div>
-            <div class="modal-foot">
-              <button type="button" id="cf-no" class="btn btn-soft">취소</button>
-              <button type="button" id="cf-ok" class="btn ${danger ? 'btn-rose' : 'btn-primary'}">${okText}</button>
-            </div>
-          </div>
-        </div>
-      `;
-      document.getElementById('cf-x').onclick = closeModal;
-      document.getElementById('cf-no').onclick = closeModal;
-      document.getElementById('cf-ok').onclick = () => { closeModal(); onOk(); };
-    }
+      window.onerror = function (message, source, lineno) {
+        showFatalRecovery(message + ' (line ' + lineno + ')');
+        return true;
+      };
 
-    function openQrSimulatorModal(user) {
-      document.getElementById('modal-root').innerHTML = `
-        <div class="modal-overlay">
-          <div class="modal-box" style="max-width:380px;">
-            <div class="modal-head">
-              <h3 class="modal-title">📷 QR 스캔 시뮬레이터</h3>
-              <button type="button" id="qrs-x" class="modal-close" aria-label="닫기">✕</button>
-            </div>
-            <div class="modal-body">
-              <p class="text-xs text-muted mb-3">실제 카메라로 QR 코드를 스캔했을 때의 동작을 바로 테스트할 수 있습니다.</p>
-              <div class="row-list">
-                <button type="button" data-sim-qr="attendance" class="btn btn-primary btn-block">⛪ 1부 예배 출석 QR 스캔</button>
-                <button type="button" data-sim-qr="quiz" class="btn btn-gold btn-block">⚡ 2부 말씀퀴즈 QR 스캔</button>
-                <button type="button" data-sim-qr="event" class="btn btn-emerald btn-block">🎉 금주 이벤트 QR 스캔</button>
-              </div>
-            </div>
-            <div class="modal-foot">
-              <button type="button" id="qrs-close" class="btn btn-soft">닫기</button>
-            </div>
-          </div>
-        </div>
-      `;
-      document.getElementById('qrs-x').onclick = closeModal;
-      document.getElementById('qrs-close').onclick = closeModal;
-      document.querySelectorAll('[data-sim-qr]').forEach(b => {
-        b.onclick = () => {
-          const qr = b.dataset.simQr;
-          closeModal();
-          handleQrParam(qr, user);
+      /* =======================================================================
+         1. 유틸리티 함수
+         ======================================================================= */
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function todayStr() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + day;
+      }
+
+      function nowTimeStr() {
+        const d = new Date();
+        return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      }
+
+      function calcStudentPassword(birthday, phone) {
+        const b = String(birthday || '').replace(/\D/g, '').slice(0, 4).padEnd(4, '0');
+        const pDigits = String(phone || '').replace(/\D/g, '');
+        const p4 = (pDigits.length >= 4 ? pDigits.slice(-4) : pDigits.padStart(4, '0'));
+        return b + p4;
+      }
+
+      function getInitials(name) {
+        const CHO = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+        let out = '';
+        for (let i = 0; i < name.length; i++) {
+          const code = name.charCodeAt(i) - 44032;
+          if (code >= 0 && code <= 11171) out += CHO[Math.floor(code / 588)];
+          else out += name[i];
+        }
+        return out;
+      }
+
+      function calcVerseAccuracy(target, input) {
+        const clean = function (s) {
+          return String(s || '').replace(/[\s.,!?'"“”‘’()·\-]/g, '');
         };
-      });
-    }
-<!-- ... existing code ... -->
-          <div class="flex-wrap">
-            <button type="button" id="hdr-qr-sim" class="btn btn-xs btn-soft">📷 QR</button>
-            ${roleBadgeHtml(user.role)}
-            ${user.role === 'student'
-              ? `<span class="badge b-gold">✨ ${AppLogic.getTotalManna(user.id).toLocaleString()}</span>`
-              : (pendingCnt > 0 ? `<button id="hdr-pending" class="badge b-rose">🔔 승인 ${pendingCnt}</button>` : '')
+        const a = clean(target);
+        const b = clean(input);
+        if (!a.length || !b.length) return 0;
+        let match = 0;
+        const len = Math.max(a.length, b.length);
+        const minLen = Math.min(a.length, b.length);
+        for (let i = 0; i < minLen; i++) {
+          if (a[i] === b[i]) match++;
+        }
+        return Math.round((match / len) * 100);
+      }
+
+      function showToast(msg, type) {
+        const root = document.getElementById('toast-root');
+        if (!root) return;
+        const el = document.createElement('div');
+        el.className = 'toast' + (type ? ' ' + type : '');
+        el.textContent = msg;
+        root.appendChild(el);
+        setTimeout(function () {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s ease';
+          setTimeout(function () { el.remove(); }, 250);
+        }, 2400);
+      }
+
+      function getBaseUrl() {
+        return window.location.origin + window.location.pathname;
+      }
+
+      function renderQrBlock(url, size) {
+        const s = size || 180;
+        const apiUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=' + s + 'x' + s + '&data=' + encodeURIComponent(url);
+        return (
+          '<div style="display:inline-flex;flex-direction:column;align-items:center;gap:6px;background:#fff;padding:10px;border-radius:14px;border:1px solid var(--border);">' +
+            '<img src="' + apiUrl + '" width="' + s + '" height="' + s + '" alt="QR 코드" style="display:block;border-radius:8px;" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\';" />' +
+            '<div style="display:none;width:' + s + 'px;height:' + s + 'px;background:#f1f5f9;border-radius:8px;align-items:center;justify-content:center;flex-direction:column;padding:10px;text-align:center;font-size:11px;color:#475569;">' +
+              '<div style="font-size:28px;">📱</div>' +
+              '<strong>오프라인 QR</strong>' +
+              '<span style="word-break:break-all;margin-top:4px;">' + escapeHtml(url) + '</span>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      /* =======================================================================
+         2. 초기 데이터 & 안전한 Storage (메모리 폴백 포함)
+         ======================================================================= */
+      let memoryFallback = null;
+      let chargeMemoryFallback = {};
+
+      function createDefaultState() {
+        return {
+          currentUserId: null,
+          settings: {
+            sundayDate: todayStr(),
+            attendanceCode: '1220',
+            quizTimeLimitOn: false,
+            activeEventId: 'bingo2027',
+            activeEventCycle: '2027-01-03',
+            activeEventReward: 30,
+            rewards: {
+              attendance: 50,
+              guide: 30,
+              bible: 30,
+              prayer: 40,
+              quizPerQ: 10,
+              memory: 40,
+              saturday: 40,
+              praise: 40
+            },
+            chargeConfig: {
+              ratePerMinute: 1,
+              minMinutes: 5,
+              maxManna: 60,
+              autoApprove: false
+            },
+            memoryVerse: {
+              ref: '여호수아 1:9',
+              text: '강하고 담대하라 두려워하지 말며 놀라지 말라 네가 어디로 가든지 네 하나님 여호와가 너와 함께 하느니라'
+            },
+            extraQuests: [
+              { id: 'ex_offer', icon: '🧺', title: '봉헌자 섬김', reward: 30, desc: '예배 시간 봉헌 위원으로 섬기기' },
+              { id: 'ex_friday', icon: '🔥', title: '금요심야기도회', reward: 50, desc: '금요심야기도회 참석 인증' },
+              { id: 'ex_dawn', icon: '🌅', title: '새벽기도회', reward: 50, desc: '새벽기도회 참석 인증' }
+            ],
+            supabase: { url: '', anonKey: '' }
+          },
+          groups: [
+            { id: 'G1', name: '중1 믿음반', teacherId: 'T1' },
+            { id: 'G2', name: '중고등 소망반', teacherId: 'T2' }
+          ],
+          users: [
+            { id: 'D1', role: 'director', name: '김부장', phone: '010-1000-0000', password: '0000', groupId: '', grade: '부장', gender: '남', birthday: '0101' },
+            { id: 'T1', role: 'teacher', name: '이은혜', phone: '010-2000-1111', password: '1111', groupId: 'G1', grade: '교사', gender: '여', birthday: '0305' },
+            { id: 'T2', role: 'teacher', name: '박요셉', phone: '010-2000-2222', password: '2222', groupId: 'G2', grade: '교사', gender: '남', birthday: '0712' },
+            { id: 'S1', role: 'student', name: '김민준', phone: '010-1234-5678', password: '03155678', groupId: 'G1', grade: '중1', gender: '남', birthday: '0315' },
+            { id: 'S2', role: 'student', name: '이서연', phone: '010-2345-6789', password: '05206789', groupId: 'G1', grade: '중1', gender: '여', birthday: '0520' },
+            { id: 'S3', role: 'student', name: '박도윤', phone: '010-3456-7890', password: '08117890', groupId: 'G1', grade: '중1', gender: '남', birthday: '0811' },
+            { id: 'S4', role: 'student', name: '최지우', phone: '010-4567-8901', password: '11028901', groupId: 'G2', grade: '중2', gender: '여', birthday: '1102' },
+            { id: 'S5', role: 'student', name: '정하준', phone: '010-5678-9012', password: '02149012', groupId: 'G2', grade: '중3', gender: '남', birthday: '0214' },
+            { id: 'S6', role: 'student', name: '강서윤', phone: '010-6789-0123', password: '09250123', groupId: 'G2', grade: '고1', gender: '여', birthday: '0925' }
+          ],
+          quizzes: [
+            { id: 'Q1', question: '여호수아 1:9에서 하나님이 반복해서 주신 격려의 말씀은?', options: ['강하고 담대하라', '조용히 기다려라', '혼자 해결하라'], answer: 0 },
+            { id: 'Q2', question: '우리 청소년부 1부 예배 시작 시간은 몇 시인가요?', options: ['10시 30분', '11시 30분', '12시 20분'], answer: 1 },
+            { id: 'Q3', question: '2부 공과 말씀 리마인드 퀴즈가 진행되는 시간은?', options: ['11시 00분', '12시 20분~30분', '오후 2시'], answer: 1 },
+            { id: 'Q4', question: '광야에서 하나님이 매일 내려주신 하늘의 양식은?', options: ['만나', '포도주', '보리떡'], answer: 0 },
+            { id: 'Q5', question: '예배 시간에 휴대폰을 맡기고 집중하는 퀘스트 이름은?', options: ['예배시간 충전', '스피드 퀴즈', '출석 체크'], answer: 0 }
+          ],
+          // 불변 만나 원장 (이벤트가 바뀌어도 과거 지급된 만나는 절대 변하지 않음)
+          mannaLedger: [
+            { id: 'L1', studentId: 'S1', amount: 50, category: 'quest', refId: 'seed_1', title: '지난 주일 예배 출석', approvedBy: '김부장', createdAt: '2026-12-27' },
+            { id: 'L2', studentId: 'S2', amount: 90, category: 'quest', refId: 'seed_2', title: '출석 + 암송 통과', approvedBy: '이은혜', createdAt: '2026-12-27' },
+            { id: 'L3', studentId: 'S4', amount: 80, category: 'quest', refId: 'seed_3', title: '출석 + 안내 섬김', approvedBy: '박요셉', createdAt: '2026-12-27' },
+            { id: 'L4', studentId: 'S5', amount: 50, category: 'quest', refId: 'seed_4', title: '지난 주일 예배 출석', approvedBy: '박요셉', createdAt: '2026-12-27' }
+          ],
+          requests: [
+            { id: 'R1', studentId: 'S1', groupId: 'G1', questId: 'prayer', questTitle: '대표기도', amount: 40, detail: '오늘 예배 대표기도 섬김 신청합니다!', status: 'pending', createdAt: todayStr() }
+          ],
+          attendance: {}, // { 'YYYY-MM-DD': { studentId: { status: '출석'|'지각'|'결석', memo: '' } } }
+          eventData: {
+            bingo: {},      // { cycleId: { studentId: { '0': '친구이름' } } }
+            rolling: [
+              { id: 'RP1', authorName: '이은혜 선생님', text: '신입 중1 친구들 청소년부 진급을 진심으로 축복하고 환영해요! 🎉', createdAt: '2027-01-03' }
+            ]
+          }
+        };
+      }
+
+      function normalizeState(raw) {
+        const def = createDefaultState();
+        if (!raw || typeof raw !== 'object') return def;
+        const s = Object.assign({}, def, raw);
+        s.settings = Object.assign({}, def.settings, raw.settings || {});
+        s.settings.rewards = Object.assign({}, def.settings.rewards, (raw.settings && raw.settings.rewards) || {});
+        s.settings.chargeConfig = Object.assign({}, def.settings.chargeConfig, (raw.settings && raw.settings.chargeConfig) || {});
+        s.settings.memoryVerse = Object.assign({}, def.settings.memoryVerse, (raw.settings && raw.settings.memoryVerse) || {});
+        s.settings.supabase = Object.assign({}, def.settings.supabase, (raw.settings && raw.settings.supabase) || {});
+        if (!Array.isArray(s.settings.extraQuests)) s.settings.extraQuests = def.settings.extraQuests;
+        if (!Array.isArray(s.groups)) s.groups = def.groups;
+        if (!Array.isArray(s.users) || !s.users.length) s.users = def.users;
+        if (!Array.isArray(s.quizzes)) s.quizzes = def.quizzes;
+        if (!Array.isArray(s.mannaLedger)) s.mannaLedger = def.mannaLedger;
+        if (!Array.isArray(s.requests)) s.requests = def.requests;
+        if (!s.attendance || typeof s.attendance !== 'object') s.attendance = {};
+        if (!s.eventData || typeof s.eventData !== 'object') s.eventData = def.eventData;
+        if (!s.eventData.bingo) s.eventData.bingo = {};
+        if (!Array.isArray(s.eventData.rolling)) s.eventData.rolling = def.eventData.rolling;
+        return s;
+      }
+
+      const Store = {
+        state: null,
+        load: function () {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) {
+              this.state = createDefaultState();
+              this.save();
+              return this.state;
             }
-          </div>
-<!-- ... existing code ... -->
-    function openAttendanceModal(student) {
-      const date = DataStore.state.settings.sundayDate;
-      const done = AppLogic.hasLedgerRef(student.id, `attendance_${date}`);
-      document.getElementById('modal-root').innerHTML = `
-        <div class="modal-overlay">
-          <div class="modal-box">
-            <div class="modal-head">
-              <h3 class="modal-title">${done ? '✅ 주일 출석 완료' : '⛪ 주일 1부 예배 출석'}</h3>
-              <button type="button" id="att-x" class="modal-close" aria-label="닫기">✕</button>
-            </div>
-            <form id="att-form" class="modal-body" style="text-align:center;">
-              <div id="att-err" class="form-err"></div>
-              <div style="font-size:42px;margin-bottom:8px;">${done ? '✅' : '⛪'}</div>
-              <p class="text-xs text-muted mb-3">${done ? `${date} 출석이 정상 기록되었습니다.` : '예배실 화면의 출석 코드를 입력하세요.'}</p>
-              ${done ? '' : `
-                <input id="att-code-in" class="input" type="tel" placeholder="출석 코드 입력" style="text-align:center;letter-spacing:0.2em;" />
-              `}
-            </form>
-            <div class="modal-foot">
-              <button type="button" id="att-close" class="btn btn-soft">닫기</button>
-              ${done ? '' : `<button type="submit" form="att-form" id="att-go" class="btn btn-primary">출석 확인 (+${DataStore.state.settings.rewards.attendance} 만나)</button>`}
-            </div>
-          </div>
-        </div>
-      `;
-      document.getElementById('att-x').onclick = closeModal;
-      document.getElementById('att-close').onclick = closeModal;
-      const form = document.getElementById('att-form');
-      if (form && !done) {
-        form.onsubmit = e => {
-          e.preventDefault();
-          const btn = document.getElementById('att-go');
-          if (btn.disabled) return;
-          const res = AppLogic.doSundayAttendance(student, document.getElementById('att-code-in').value, false);
-          if (!res.ok) return showModalError('att-err', res.msg);
-          btn.disabled = true;
-          closeModal();
-          showToast(`⛪ 출석 완료! +${res.amount} 만나가 적립되었습니다.`);
-          renderApp();
-        };
-      }
-    }
+            this.state = normalizeState(JSON.parse(raw));
+            return this.state;
+          } catch (e) {
+            this.state = memoryFallback ? normalizeState(memoryFallback) : createDefaultState();
+            return this.state;
+          }
+        },
+        save: function () {
+          memoryFallback = this.state;
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+          } catch (e) {
+            // Safari 프라이빗 모드 등 저장 제한 시 메모리 폴백 유지
+          }
+        },
+        reset: function () {
+          this.state = createDefaultState();
+          this.save();
+        }
+      };
 
-    function openChargeModal(student) {
-      function draw() {
-        const st = AppLogic.getChargeTimer(student.id);
-        const cfg = DataStore.state.settings.chargeConfig;
+      /* =======================================================================
+         3. 비즈니스 로직 (Logic)
+         ======================================================================= */
+      const Logic = {
+        getUser: function (id) {
+          return Store.state.users.find(function (u) { return u.id === id; }) || null;
+        },
+        getCurrentUser: function () {
+          return this.getUser(Store.state.currentUserId);
+        },
+        getGroup: function (id) {
+          return Store.state.groups.find(function (g) { return g.id === id; }) || null;
+        },
+        getTeacherOfGroup: function (groupId) {
+          const g = this.getGroup(groupId);
+          return g && g.teacherId ? this.getUser(g.teacherId) : null;
+        },
+        getTeacherGroups: function (teacherId) {
+          return Store.state.groups.filter(function (g) { return g.teacherId === teacherId; });
+        },
+        getTotalManna: function (studentId) {
+          return Store.state.mannaLedger
+            .filter(function (l) { return l.studentId === studentId; })
+            .reduce(function (sum, l) { return sum + Number(l.amount || 0); }, 0);
+        },
+        hasRef: function (studentId, refId) {
+          return Store.state.mannaLedger.some(function (l) {
+            return l.studentId === studentId && l.refId === refId;
+          });
+        },
+        addLedger: function (entry) {
+          Store.state.mannaLedger.unshift({
+            id: 'L_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+            studentId: entry.studentId,
+            amount: Number(entry.amount || 0),
+            category: entry.category || 'quest',
+            refId: entry.refId || '',
+            title: entry.title || '만나 적립',
+            approvedBy: entry.approvedBy || '시스템',
+            createdAt: todayStr()
+          });
+          Store.save();
+        },
+        getPendingRequestsForUser: function (user) {
+          if (!user) return [];
+          const pending = Store.state.requests.filter(function (r) { return r.status === 'pending'; });
+          if (user.role === 'director') return pending;
+          if (user.role === 'teacher') {
+            const myGroupIds = this.getTeacherGroups(user.id).map(function (g) { return g.id; });
+            return pending.filter(function (r) { return myGroupIds.indexOf(r.groupId) !== -1; });
+          }
+          return [];
+        },
+        submitRequest: function (student, questId, questTitle, amount, detail) {
+          Store.state.requests.unshift({
+            id: 'R_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+            studentId: student.id,
+            groupId: student.groupId || '',
+            questId: questId,
+            questTitle: questTitle,
+            amount: Number(amount || 0),
+            detail: detail || '',
+            status: 'pending',
+            createdAt: todayStr()
+          });
+          Store.save();
+        },
+        processRequest: function (reqId, approve, actor) {
+          const req = Store.state.requests.find(function (r) { return r.id === reqId; });
+          if (!req || req.status !== 'pending') return false;
+          req.status = approve ? 'approved' : 'rejected';
+          req.processedBy = actor.name;
+          if (approve) {
+            this.addLedger({
+              studentId: req.studentId,
+              amount: req.amount,
+              category: 'quest',
+              refId: 'req_' + req.id,
+              title: req.questTitle + (req.detail ? ' (' + req.detail + ')' : ''),
+              approvedBy: actor.name
+            });
+          } else {
+            Store.save();
+          }
+          return true;
+        },
+        // 예배시간 충전 타이머
+        getChargeMap: function () {
+          try { return JSON.parse(localStorage.getItem(CHARGE_KEY) || '{}'); }
+          catch (e) { return chargeMemoryFallback; }
+        },
+        saveChargeMap: function (map) {
+          chargeMemoryFallback = map;
+          try { localStorage.setItem(CHARGE_KEY, JSON.stringify(map)); } catch (e) {}
+        },
+        getChargeStatus: function (studentId) {
+          const map = this.getChargeMap();
+          const startTs = map[studentId];
+          if (!startTs) return null;
+          const elapsedSec = Math.max(0, Math.floor((Date.now() - startTs) / 1000));
+          const elapsedMin = Math.floor(elapsedSec / 60);
+          const cfg = Store.state.settings.chargeConfig;
+          const expectedManna = Math.min(cfg.maxManna, Math.floor(elapsedMin * cfg.ratePerMinute));
+          return { startTs: startTs, elapsedSec: elapsedSec, elapsedMin: elapsedMin, expectedManna: expectedManna };
+        },
+        startCharge: function (studentId) {
+          const map = this.getChargeMap();
+          map[studentId] = Date.now();
+          this.saveChargeMap(map);
+        },
+        fastForwardCharge: function (studentId, minutes) {
+          const map = this.getChargeMap();
+          if (!map[studentId]) return;
+          map[studentId] -= minutes * 60 * 1000;
+          this.saveChargeMap(map);
+        },
+        clearCharge: function (studentId) {
+          const map = this.getChargeMap();
+          delete map[studentId];
+          this.saveChargeMap(map);
+        },
+        // 출석부
+        getAttendanceRecord: function (date, studentId) {
+          const dayMap = Store.state.attendance[date] || {};
+          return dayMap[studentId] || { status: '', memo: '' };
+        },
+        setAttendanceRecord: function (date, studentId, status, memo) {
+          if (!Store.state.attendance[date]) Store.state.attendance[date] = {};
+          Store.state.attendance[date][studentId] = { status: status, memo: memo || '' };
+          Store.save();
+        },
+        doAttendanceCheckIn: function (student, code, bypassCode) {
+          const date = Store.state.settings.sundayDate;
+          const refId = 'att_' + date;
+          if (this.hasRef(student.id, refId)) {
+            return { ok: false, msg: '이미 ' + date + ' 주일 출석을 완료했습니다.' };
+          }
+          if (!bypassCode && String(code || '').trim() !== String(Store.state.settings.attendanceCode).trim()) {
+            return { ok: false, msg: '출석 코드가 일치하지 않습니다.' };
+          }
+          const reward = Number(Store.state.settings.rewards.attendance || 50);
+          this.addLedger({
+            studentId: student.id,
+            amount: reward,
+            category: 'quest',
+            refId: refId,
+            title: date + ' 주일 예배 출석',
+            approvedBy: bypassCode ? 'QR자동출석' : '출석코드'
+          });
+          this.setAttendanceRecord(date, student.id, '출석', '');
+          return { ok: true, amount: reward };
+        },
+        isQuizTimeOpen: function () {
+          if (!Store.state.settings.quizTimeLimitOn) return { open: true, now: nowTimeStr() };
+          const d = new Date();
+          const mins = d.getHours() * 60 + d.getMinutes();
+          return { open: mins >= (12 * 60 + 20) && mins <= (12 * 60 + 30), now: nowTimeStr() };
+        },
+        exportCSV: function () {
+          const students = Store.state.users.filter(function (u) { return u.role === 'student'; });
+          const rows = [['순위', '이름', '반', '학년', '성별', '전화번호', '생일', '누적만나']];
+          students
+            .map(function (s) { return { s: s, m: Logic.getTotalManna(s.id) }; })
+            .sort(function (a, b) { return b.m - a.m; })
+            .forEach(function (item, idx) {
+              const g = Logic.getGroup(item.s.groupId);
+              rows.push([
+                idx + 1, item.s.name, g ? g.name : '미배정', item.s.grade,
+                item.s.gender || '', item.s.phone, item.s.birthday, item.m
+              ]);
+            });
+          const csv = '\uFEFF' + rows.map(function (r) {
+            return r.map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(',');
+          }).join('\n');
+          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = '청소년부_연말시상_만나집계_' + todayStr() + '.csv';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }
+      };
+
+      /* =======================================================================
+         4. UI 상태 & 모달 제어 (명시적 버튼으로만 닫힘, Escape/배경클릭 차단)
+         ======================================================================= */
+      const ui = {
+        tab: 'quests',         // 'quests' | 'event' | 'ranking' | 'settings'
+        adminTab: 'approvals', // 'approvals' | 'members' | 'attendance' | 'passwords' | 'ops'
+        teacherTab: 'attendance', // 'attendance' | 'approvals' | 'password'
+        showAllPasswords: false,
+        attDate: todayStr(),
+        showQuickAccounts: false
+      };
+
+      let liveChargeTimerId = null;
+      let memoryHintTimerId = null;
+
+      function clearModalTimers() {
+        if (liveChargeTimerId) { clearInterval(liveChargeTimerId); liveChargeTimerId = null; }
+        if (memoryHintTimerId) { clearTimeout(memoryHintTimerId); memoryHintTimerId = null; }
+      }
+
+      function closeModal() {
+        clearModalTimers();
         const root = document.getElementById('modal-root');
+        if (root) root.innerHTML = '';
+      }
+
+      function showModalError(msg) {
+        const el = document.getElementById('modal-err');
+        if (!el) return;
+        if (msg) {
+          el.textContent = '⚠️ ' + msg;
+          el.classList.add('show');
+        } else {
+          el.textContent = '';
+          el.classList.remove('show');
+        }
+      }
+
+      function openModal(opts) {
+        clearModalTimers();
+        const root = document.getElementById('modal-root');
+        if (!root) return;
+        root.innerHTML =
+          '<div class="modal-overlay">' +
+            '<div class="modal-box">' +
+              '<div class="modal-head">' +
+                '<h3 class="modal-title">' + opts.title + '</h3>' +
+                '<button type="button" class="modal-close" data-action="close-modal" aria-label="닫기">✕</button>' +
+              '</div>' +
+              '<div class="modal-body">' +
+                '<div id="modal-err" class="form-err"></div>' +
+                opts.body +
+              '</div>' +
+              '<div class="modal-foot">' + opts.foot + '</div>' +
+            '</div>' +
+          '</div>';
+      }
+
+      /* =======================================================================
+         5. 메인 화면 렌더링
+         ======================================================================= */
+      function roleLabel(role) {
+        if (role === 'director') return '<span class="badge b-rose">부장</span>';
+        if (role === 'teacher') return '<span class="badge b-emerald">담당선생님</span>';
+        return '<span class="badge b-primary">학생</span>';
+      }
+
+      function renderApp() {
+        try {
+          const app = document.getElementById('app');
+          const user = Logic.getCurrentUser();
+          const pendingCnt = Logic.getPendingRequestsForUser(user).length;
+
+          let content = '';
+          if (ui.tab === 'quests') content = renderQuestsTab(user);
+          else if (ui.tab === 'event') content = renderEventTab(user);
+          else if (ui.tab === 'ranking') content = renderRankingTab(user);
+          else if (ui.tab === 'settings') content = renderSettingsTab(user);
+
+          app.innerHTML =
+            '<header class="top-header">' +
+              '<button type="button" class="brand" data-action="go-tab" data-id="quests">' +
+                '<span class="brand-icon">✨</span>' +
+                '<span>만나 허브</span>' +
+              '</button>' +
+              '<div class="flex-wrap">' +
+                '<button type="button" class="btn btn-xs btn-soft" data-action="open-qr-sim">📷 QR</button>' +
+                (user
+                  ? (roleLabel(user.role) +
+                     '<button type="button" class="btn btn-xs btn-primary-soft" data-action="open-login">' + escapeHtml(user.name) + '</button>')
+                  : '<button type="button" class="btn btn-xs btn-primary" data-action="open-login">로그인</button>') +
+              '</div>' +
+            '</header>' +
+            '<main class="main-content">' + content + '</main>' +
+            '<nav class="bottom-nav">' +
+              renderNavBtn('quests', '🏆', '퀘스트', 0) +
+              renderNavBtn('event', '🎉', '금주 이벤트', 0) +
+              renderNavBtn('ranking', '📊', '랭킹', 0) +
+              renderNavBtn('settings', '⚙️', '설정', pendingCnt) +
+            '</nav>';
+        } catch (e) {
+          showFatalRecovery(e && e.message ? e.message : String(e));
+        }
+      }
+
+      function renderNavBtn(id, icon, label, badgeCnt) {
+        return (
+          '<button type="button" class="nav-btn' + (ui.tab === id ? ' active' : '') + '" data-action="go-tab" data-id="' + id + '">' +
+            '<span class="nav-ico">' + icon + '</span>' +
+            '<span>' + label + '</span>' +
+            (badgeCnt > 0 ? '<span class="nav-dot">' + badgeCnt + '</span>' : '') +
+          '</button>'
+        );
+      }
+
+      /* -----------------------------------------------------------------------
+         [탭 1] 퀘스트 (메인 페이지 - 멤버 나열 없이 9대 핵심 퀘스트 + 특별 퀘스트)
+         ----------------------------------------------------------------------- */
+      function renderQuestsTab(user) {
+        const s = Store.state.settings;
+        const r = s.rewards;
+        const isStudent = user && user.role === 'student';
+        const totalManna = isStudent ? Logic.getTotalManna(user.id) : 0;
+        const group = user && user.groupId ? Logic.getGroup(user.groupId) : null;
+        const attDone = isStudent && Logic.hasRef(user.id, 'att_' + s.sundayDate);
+        const quizDone = isStudent && Logic.hasRef(user.id, 'quiz_' + s.sundayDate);
+        const memDone = isStudent && Logic.hasRef(user.id, 'mem_' + s.sundayDate);
+        const chargeLive = isStudent ? Logic.getChargeStatus(user.id) : null;
+
+        const hero =
+          '<section class="hero-card">' +
+            '<div class="flex-between mb-2">' +
+              '<span class="badge" style="background:rgba(255,255,255,0.2);color:#fff;">📅 ' + escapeHtml(s.sundayDate) + ' 주일</span>' +
+              (user ? '<span class="text-xs" style="opacity:0.9;">' + (group ? escapeHtml(group.name) : escapeHtml(user.grade)) + '</span>' : '') +
+            '</div>' +
+            (user
+              ? ('<div class="flex-between">' +
+                  '<div>' +
+                    '<div style="font-size:19px;font-weight:800;">' + escapeHtml(user.name) + '님, 환영해요!</div>' +
+                    '<div class="text-xs" style="opacity:0.88;margin-top:2px;">오늘의 천국 상금 퀘스트에 도전하세요</div>' +
+                  '</div>' +
+                  (isStudent
+                    ? ('<div style="text-align:right;">' +
+                        '<div class="text-xs" style="opacity:0.85;">내 누적 만나</div>' +
+                        '<div style="font-size:24px;font-weight:900;color:#fde68a;">' + totalManna.toLocaleString() + '</div>' +
+                      '</div>')
+                    : '<button type="button" class="btn btn-sm btn-gold" data-action="go-tab" data-id="settings">관리하기 →</button>') +
+                '</div>')
+              : ('<div>' +
+                  '<div style="font-size:18px;font-weight:800;margin-bottom:4px;">청소년부 천국 상금 퀘스트</div>' +
+                  '<div class="text-xs" style="opacity:0.9;margin-bottom:12px;">생일(4자리)+전화번호 뒷자리(4자리)로 간편 로그인하세요.</div>' +
+                  '<button type="button" class="btn btn-gold btn-block" data-action="open-login">🔑 로그인하고 만나 받기</button>' +
+                '</div>')) +
+          '</section>';
+
+        const coreQuests = [
+          { num: 1, icon: '⛪', title: '1. 출석', sub: '1부 예배(11:30) QR 또는 코드 출석', reward: '+' + r.attendance + ' 만나', action: 'quest-attendance', done: attDone, btnText: attDone ? '완료' : '출석하기' },
+          { num: 2, icon: '🤝', title: '2. 안내', sub: '예배당 안내 위원으로 섬기기 (승인)', reward: '+' + r.guide + ' 만나', action: 'quest-req', id: 'guide', done: false, btnText: '승인요청' },
+          { num: 3, icon: '🔋', title: '3. 예배시간 충전', sub: '충전 시간 비례 만나 (분당 ' + s.chargeConfig.ratePerMinute + '만나)', reward: '최대 +' + s.chargeConfig.maxManna, action: 'quest-charge', done: false, btnText: chargeLive ? '충전중⚡' : '충전시작' },
+          { num: 4, icon: '📖', title: '4. 성경읽기', sub: '주간 성경 통독 및 묵상 인증 (승인)', reward: '+' + r.bible + ' 만나', action: 'quest-req', id: 'bible', done: false, btnText: '승인요청' },
+          { num: 5, icon: '🙏', title: '5. 대표기도', sub: '예배 대표기도 섬김 (승인)', reward: '+' + r.prayer + ' 만나', action: 'quest-req', id: 'prayer', done: false, btnText: '승인요청' },
+          { num: 6, icon: '⚡', title: '6. 말씀퀴즈', sub: '2부(12:20~12:30) 5문제 리마인드', reward: '문제당 +' + r.quizPerQ, action: 'quest-quiz', done: quizDone, btnText: quizDone ? '완료' : '퀴즈풀기' },
+          { num: 7, icon: '✍️', title: '7. 암송 입력', sub: escapeHtml(s.memoryVerse.ref) + ' 타이핑 85% 이상', reward: '+' + r.memory + ' 만나', action: 'quest-memory', done: memDone, btnText: memDone ? '완료' : '도전하기' },
+          { num: 8, icon: '☀️', title: '8. 토요모임출석', sub: '토요일 청소년부 모임 참석 (승인)', reward: '+' + r.saturday + ' 만나', action: 'quest-req', id: 'saturday', done: false, btnText: '승인요청' },
+          { num: 9, icon: '🎵', title: '9. 찬양섬김', sub: '찬양팀 싱어·악기·방송 섬김 (승인)', reward: '+' + r.praise + ' 만나', action: 'quest-req', id: 'praise', done: false, btnText: '승인요청' }
+        ];
+
+        const coreHtml =
+          '<div class="section-title">' +
+            '<span>🏆 9대 핵심 천국 상금 퀘스트</span>' +
+            '<span class="badge b-gold">매주 도전</span>' +
+          '</div>' +
+          '<div class="stack mb-3">' +
+            coreQuests.map(function (q) {
+              return (
+                '<div class="quest-card">' +
+                  '<div class="quest-left">' +
+                    '<div class="quest-num">' + q.icon + '</div>' +
+                    '<div style="min-width:0;">' +
+                      '<div class="quest-title">' + q.title + ' <span class="badge b-gold">' + q.reward + '</span></div>' +
+                      '<div class="quest-sub">' + q.sub + '</div>' +
+                    '</div>' +
+                  '</div>' +
+                  '<button type="button" class="btn btn-sm ' + (q.done ? 'btn-soft' : 'btn-primary') + '" data-action="' + q.action + '"' + (q.id ? ' data-id="' + q.id + '"' : '') + '>' + q.btnText + '</button>' +
+                '</div>'
+              );
+            }).join('') +
+          '</div>';
+
+        const extraHtml =
+          '<div class="section-title mt-3">' +
+            '<span>🌟 추가 특별 퀘스트</span>' +
+            '<span class="text-xs text-muted">승인 후 지급</span>' +
+          '</div>' +
+          '<div class="stack">' +
+            s.extraQuests.map(function (eq) {
+              return (
+                '<div class="quest-card">' +
+                  '<div class="quest-left">' +
+                    '<div class="quest-num" style="background:var(--gold-soft);color:var(--gold-dark);">' + escapeHtml(eq.icon || '🌟') + '</div>' +
+                    '<div style="min-width:0;">' +
+                      '<div class="quest-title">' + escapeHtml(eq.title) + ' <span class="badge b-gold">+' + eq.reward + ' 만나</span></div>' +
+                      '<div class="quest-sub">' + escapeHtml(eq.desc || '') + '</div>' +
+                    '</div>' +
+                  '</div>' +
+                  '<button type="button" class="btn btn-sm btn-primary-soft" data-action="quest-extra-req" data-id="' + escapeHtml(eq.id) + '">신청</button>' +
+                '</div>'
+              );
+            }).join('') +
+          '</div>';
+
+        return hero + coreHtml + extraHtml;
+      }
+
+      /* -----------------------------------------------------------------------
+         [탭 2] 금주 이벤트 (불변 원장 보호 - 이벤트 교체해도 기존 만나 유지)
+         ----------------------------------------------------------------------- */
+      function renderEventTab(user) {
+        const s = Store.state.settings;
+        const evId = s.activeEventId;
+        const cycle = s.activeEventCycle;
+        const reward = s.activeEventReward;
+
+        const titles = {
+          bingo2027: '🎉 2027.01.03 진급축하: 서로 이름 알기 3×3 빙고',
+          namequiz: '🕵️ "누구일까요?" 이름·초성 퀴즈',
+          rolling: '💌 신입 중1 환영 롤링페이퍼',
+          oxmini: '⚡ 설교 TMI 가짜뉴스 OX 미니게임'
+        };
+
+        let body = '';
+        if (evId === 'bingo2027') {
+          const prompts = [
+            '신입 중1 친구', '같은 반 친구', '오늘 처음 말 건 친구',
+            '생일이 같은 계절', '찬양팀/안내 친구', '같은 학교/동네',
+            '안경 쓴 친구', '오늘 웃게 해준 친구', '담당선생님 사인'
+          ];
+          const myMap = (user && Store.state.eventData.bingo[cycle] && Store.state.eventData.bingo[cycle][user.id]) || {};
+          const doneCnt = Object.keys(myMap).length;
+          body =
+            '<div class="flex-between mb-2">' +
+              '<span class="text-xs text-muted">칸을 눌러 만난 친구 이름을 적으면 칸당 +5 만나!</span>' +
+              '<span class="badge b-emerald">' + doneCnt + ' / 9 완료</span>' +
+            '</div>' +
+            '<div class="bingo-3x3">' +
+              prompts.map(function (p, idx) {
+                const filled = myMap[String(idx)];
+                return (
+                  '<button type="button" class="bingo-cell' + (filled ? ' done' : '') + '" data-action="event-bingo-cell" data-id="' + idx + '">' +
+                    '<span>' + escapeHtml(p) + '</span>' +
+                    (filled ? '<span style="margin-top:4px;font-size:12px;">✅ ' + escapeHtml(filled) + '</span>' : '<span style="margin-top:4px;color:var(--primary);">+ 터치</span>') +
+                  '</button>'
+                );
+              }).join('') +
+            '</div>';
+        } else if (evId === 'namequiz') {
+          body =
+            '<div style="text-align:center;padding:12px 0;">' +
+              '<div style="font-size:44px;margin-bottom:8px;">🕵️</div>' +
+              '<p class="text-sm text-muted mb-3">등록된 청소년부 친구들의 반과 초성을 보고 이름을 맞히는 5문제 퀴즈입니다!</p>' +
+              '<button type="button" class="btn btn-primary btn-block" data-action="event-start-namequiz">퀴즈 시작하기 (+' + reward + ' 만나)</button>' +
+            '</div>';
+        } else if (evId === 'rolling') {
+          const list = Store.state.eventData.rolling || [];
+          body =
+            '<form id="rolling-form" data-action="event-rolling-submit" class="mb-3">' +
+              '<textarea name="msg" class="textarea mb-2" rows="2" placeholder="신입 중1 친구들에게 따뜻한 환영 메시지를 남겨주세요!"></textarea>' +
+              '<button type="submit" class="btn btn-emerald btn-block">💌 환영 메시지 남기기 (+' + reward + ' 만나)</button>' +
+            '</form>' +
+            '<div class="stack">' +
+              list.map(function (item) {
+                return (
+                  '<div class="row-card">' +
+                    '<div class="flex-between text-xs mb-2"><strong>' + escapeHtml(item.authorName) + '</strong><span class="text-muted">' + escapeHtml(item.createdAt) + '</span></div>' +
+                    '<div class="text-sm">' + escapeHtml(item.text) + '</div>' +
+                  '</div>'
+                );
+              }).join('') +
+            '</div>';
+        } else {
+          body =
+            '<div style="text-align:center;padding:12px 0;">' +
+              '<div style="font-size:44px;margin-bottom:8px;">⚡</div>' +
+              '<p class="text-sm text-muted mb-3">오늘 설교와 예배 TMI를 섞은 3문제 가짜뉴스 OX 미니게임입니다!</p>' +
+              '<button type="button" class="btn btn-gold btn-block" data-action="event-start-oxmini">OX 미니게임 시작 (+' + reward + ' 만나)</button>' +
+            '</div>';
+        }
+
+        return (
+          '<div class="card">' +
+            '<div class="flex-between mb-2">' +
+              '<span class="badge b-primary">회차: ' + escapeHtml(cycle) + '</span>' +
+              '<span class="badge b-gold">보상 +' + reward + ' 만나</span>' +
+            '</div>' +
+            '<h2 style="margin:0 0 12px;font-size:17px;font-weight:800;">' + (titles[evId] || '금주 이벤트') + '</h2>' +
+            body +
+          '</div>' +
+          '<div class="row-card text-xs text-muted">' +
+            '💡 <strong>만나 보호 안내:</strong> 금주 이벤트 게임이 다음 주 새 게임으로 교체되어도 이미 획득한 만나는 원장에 안전하게 보존됩니다.' +
+          '</div>'
+        );
+      }
+
+      /* -----------------------------------------------------------------------
+         [탭 3] 랭킹 (개인 누적 + 반별 막대 차트 + 내 만나 내역)
+         ----------------------------------------------------------------------- */
+      function renderRankingTab(user) {
+        const students = Store.state.users.filter(function (u) { return u.role === 'student'; });
+        const ranked = students
+          .map(function (s) { return { u: s, manna: Logic.getTotalManna(s.id) }; })
+          .sort(function (a, b) { return b.manna - a.manna; });
+
+        const groupRanks = Store.state.groups.map(function (g) {
+          const members = students.filter(function (s) { return s.groupId === g.id; });
+          const sum = members.reduce(function (acc, s) { return acc + Logic.getTotalManna(s.id); }, 0);
+          return { g: g, sum: sum, count: members.length };
+        }).sort(function (a, b) { return b.sum - a.sum; });
+        const maxG = Math.max.apply(null, groupRanks.map(function (x) { return x.sum; }).concat([1]));
+
+        const myLogs = user && user.role === 'student'
+          ? Store.state.mannaLedger.filter(function (l) { return l.studentId === user.id; }).slice(0, 10)
+          : [];
+
+        return (
+          '<div class="card">' +
+            '<div class="section-title"><span>🛡️ 반별 누적 만나 랭킹</span></div>' +
+            '<div class="stack">' +
+              groupRanks.map(function (item, idx) {
+                const pct = Math.max(8, Math.round((item.sum / maxG) * 100));
+                return (
+                  '<div>' +
+                    '<div class="flex-between text-xs"><strong>' + (idx + 1) + '위 · ' + escapeHtml(item.g.name) + ' (' + item.count + '명)</strong><strong style="color:var(--primary);">' + item.sum.toLocaleString() + ' 만나</strong></div>' +
+                    '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%;"></div></div>' +
+                  '</div>'
+                );
+              }).join('') +
+            '</div>' +
+          '</div>' +
+
+          '<div class="card">' +
+            '<div class="section-title"><span>🏆 개인 누적 만나 TOP 랭킹</span></div>' +
+            '<div class="stack">' +
+              ranked.map(function (item, idx) {
+                const medal = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : (idx + 1) + '위'));
+                const g = Logic.getGroup(item.u.groupId);
+                const isMe = user && user.id === item.u.id;
+                return (
+                  '<div class="row-card flex-between" style="' + (isMe ? 'border-color:var(--primary);background:var(--primary-soft);' : '') + '">' +
+                    '<div class="flex-wrap">' +
+                      '<strong style="min-width:26px;">' + medal + '</strong>' +
+                      '<div>' +
+                        '<div class="text-sm" style="font-weight:800;">' + escapeHtml(item.u.name) + (isMe ? ' (나)' : '') + '</div>' +
+                        '<div class="text-xs text-muted">' + escapeHtml(g ? g.name : '미배정') + ' · ' + escapeHtml(item.u.grade) + '</div>' +
+                      '</div>' +
+                    '</div>' +
+                    '<strong style="color:var(--gold-dark);font-size:15px;">' + item.manna.toLocaleString() + '</strong>' +
+                  '</div>'
+                );
+              }).join('') +
+            '</div>' +
+          '</div>' +
+
+          (user && user.role === 'student'
+            ? ('<div class="card">' +
+                '<div class="section-title"><span>📜 나의 최근 만나 적립 내역</span></div>' +
+                (myLogs.length
+                  ? '<div class="stack">' + myLogs.map(function (l) {
+                      return (
+                        '<div class="row-card flex-between text-xs">' +
+                          '<div><strong>' + escapeHtml(l.title) + '</strong><div class="text-muted">' + escapeHtml(l.createdAt) + ' · ' + escapeHtml(l.approvedBy) + '</div></div>' +
+                          '<strong style="color:' + (l.amount >= 0 ? 'var(--emerald)' : 'var(--rose)') + ';">' + (l.amount >= 0 ? '+' : '') + l.amount + '</strong>' +
+                        '</div>'
+                      );
+                    }).join('') + '</div>'
+                  : '<p class="text-xs text-muted">아직 적립된 만나 내역이 없습니다.</p>') +
+              '</div>')
+            : '')
+        );
+      }
+
+      /* -----------------------------------------------------------------------
+         [탭 4] 설정 (역할별 철저 분리: 학생 / 담당선생님 / 부장)
+         ----------------------------------------------------------------------- */
+      function renderSettingsTab(user) {
+        if (!user) {
+          return (
+            '<div class="card" style="text-align:center;padding:28px 16px;">' +
+              '<div style="font-size:40px;margin-bottom:8px;">🔐</div>' +
+              '<h3 style="margin:0 0 6px;">로그인이 필요합니다</h3>' +
+              '<p class="text-xs text-muted mb-3">학생, 담당선생님, 부장 계정으로 로그인하면 권한에 맞는 설정 메뉴가 나타납니다.</p>' +
+              '<button type="button" class="btn btn-primary" data-action="open-login">로그인하기</button>' +
+            '</div>'
+          );
+        }
+
+        // 1) 학생: 오직 비밀번호 관리만
+        if (user.role === 'student') {
+          return renderSelfPasswordCard(user) +
+            '<button type="button" class="btn btn-soft btn-block" data-action="logout">로그아웃</button>';
+        }
+
+        // 2) 담당선생님: 우리 반 출석체크 / 만나 승인 확인 / 비밀번호 관리
+        if (user.role === 'teacher') {
+          const pendingCnt = Logic.getPendingRequestsForUser(user).length;
+          let inner = '';
+          if (ui.teacherTab === 'attendance') inner = renderAttendanceSection(user, false);
+          else if (ui.teacherTab === 'approvals') inner = renderApprovalsSection(user, false);
+          else inner = renderSelfPasswordCard(user);
+
+          return (
+            '<div class="subtabs">' +
+              '<button type="button" class="subtab-btn' + (ui.teacherTab === 'attendance' ? ' active' : '') + '" data-action="set-teacher-tab" data-id="attendance">📋 우리 반 출석체크</button>' +
+              '<button type="button" class="subtab-btn' + (ui.teacherTab === 'approvals' ? ' active' : '') + '" data-action="set-teacher-tab" data-id="approvals">🔔 만나 승인 (' + pendingCnt + ')</button>' +
+              '<button type="button" class="subtab-btn' + (ui.teacherTab === 'password' ? ' active' : '') + '" data-action="set-teacher-tab" data-id="password">🔐 비밀번호</button>' +
+            '</div>' +
+            inner +
+            '<button type="button" class="btn btn-soft btn-block mt-2" data-action="logout">로그아웃</button>'
+          );
+        }
+
+        // 3) 부장: 전체 권한 관리
+        const allPending = Logic.getPendingRequestsForUser(user).length;
+        let adminBody = '';
+        if (ui.adminTab === 'approvals') adminBody = renderApprovalsSection(user, true);
+        else if (ui.adminTab === 'members') adminBody = renderMembersCrudSection();
+        else if (ui.adminTab === 'attendance') adminBody = renderAttendanceSection(user, true);
+        else if (ui.adminTab === 'passwords') adminBody = renderAllPasswordsSection();
+        else adminBody = renderOpsSection();
+
+        return (
+          '<div class="subtabs">' +
+            '<button type="button" class="subtab-btn' + (ui.adminTab === 'approvals' ? ' active' : '') + '" data-action="set-admin-tab" data-id="approvals">🔔 승인함 (' + allPending + ')</button>' +
+            '<button type="button" class="subtab-btn' + (ui.adminTab === 'members' ? ' active' : '') + '" data-action="set-admin-tab" data-id="members">👥 멤버·반·교사</button>' +
+            '<button type="button" class="subtab-btn' + (ui.adminTab === 'attendance' ? ' active' : '') + '" data-action="set-admin-tab" data-id="attendance">📋 전체 출석부</button>' +
+            '<button type="button" class="subtab-btn' + (ui.adminTab === 'passwords' ? ' active' : '') + '" data-action="set-admin-tab" data-id="passwords">🔐 전체 비번</button>' +
+            '<button type="button" class="subtab-btn' + (ui.adminTab === 'ops' ? ' active' : '') + '" data-action="set-admin-tab" data-id="ops">⚙️ 운영·퀴즈·QR</button>' +
+          '</div>' +
+          adminBody +
+          '<button type="button" class="btn btn-soft btn-block mt-2" data-action="logout">로그아웃</button>'
+        );
+      }
+
+      function renderSelfPasswordCard(user) {
+        return (
+          '<div class="card">' +
+            '<div class="section-title"><span>🔐 내 비밀번호 관리</span></div>' +
+            '<p class="text-xs text-muted mb-3">현재 로그인: <strong>' + escapeHtml(user.name) + '</strong></p>' +
+            '<form data-action="self-pw-save" class="stack">' +
+              '<input name="newPw" type="text" class="input font-mono" placeholder="새 비밀번호 입력 (예: 4~8자리)" />' +
+              '<button type="submit" class="btn btn-primary btn-block">비밀번호 변경 저장</button>' +
+            '</form>' +
+          '</div>'
+        );
+      }
+
+      function renderApprovalsSection(user, isDirector) {
+        const list = Logic.getPendingRequestsForUser(user);
+        let html =
+          '<div class="card">' +
+            '<div class="section-title"><span>🔔 만나 승인 요청함 (' + list.length + '건)</span></div>' +
+            (list.length
+              ? '<div class="stack">' + list.map(function (req) {
+                  const st = Logic.getUser(req.studentId);
+                  const g = Logic.getGroup(req.groupId);
+                  return (
+                    '<div class="row-card">' +
+                      '<div class="flex-between mb-2">' +
+                        '<strong>' + escapeHtml(st ? st.name : '알수없음') + ' <span class="text-xs text-muted">(' + escapeHtml(g ? g.name : '-') + ')</span></strong>' +
+                        '<span class="badge b-gold">+' + req.amount + ' 만나</span>' +
+                      '</div>' +
+                      '<div class="text-xs mb-2"><strong>' + escapeHtml(req.questTitle) + '</strong>' + (req.detail ? ' · ' + escapeHtml(req.detail) : '') + '</div>' +
+                      '<div class="grid-2">' +
+                        '<button type="button" class="btn btn-sm btn-emerald" data-action="req-approve" data-id="' + escapeHtml(req.id) + '">✅ 승인</button>' +
+                        '<button type="button" class="btn btn-sm btn-rose-soft" data-action="req-reject" data-id="' + escapeHtml(req.id) + '">반려</button>' +
+                      '</div>' +
+                    '</div>'
+                  );
+                }).join('') + '</div>'
+              : '<p class="text-xs text-muted">대기 중인 승인 요청이 없습니다.</p>') +
+          '</div>';
+
+        if (isDirector) {
+          const students = Store.state.users.filter(function (u) { return u.role === 'student'; });
+          html +=
+            '<div class="card">' +
+              '<div class="section-title"><span>🎁 부장 직권 만나 지급 / 차감</span></div>' +
+              '<form data-action="director-grant" class="stack">' +
+                '<select name="studentId" class="select">' +
+                  students.map(function (s) { return '<option value="' + s.id + '">' + escapeHtml(s.name) + ' (' + escapeHtml(s.grade) + ')</option>'; }).join('') +
+                '</select>' +
+                '<div class="grid-2">' +
+                  '<input name="amount" type="number" class="input" placeholder="수량 (예: 30 또는 -10)" value="30" />' +
+                  '<input name="reason" type="text" class="input" placeholder="사유 (예: 특별 섬김)" />' +
+                '</div>' +
+                '<button type="submit" class="btn btn-gold btn-block">만나 반영하기</button>' +
+              '</form>' +
+            '</div>';
+        }
+        return html;
+      }
+
+      function renderAttendanceSection(user, isDirector) {
+        const groups = isDirector ? Store.state.groups : Logic.getTeacherGroups(user.id);
+        const date = ui.attDate;
+
+        return (
+          '<div class="card">' +
+            '<div class="flex-between mb-3">' +
+              '<strong class="text-sm">📋 출석부 & 결석 사유 메모</strong>' +
+              '<input type="date" class="input" style="width:auto;padding:6px 10px;" value="' + escapeHtml(date) + '" data-action="change-att-date" />' +
+            '</div>' +
+            (groups.length === 0
+              ? '<p class="text-xs text-muted">배정된 반이 없습니다.</p>'
+              : groups.map(function (g) {
+                  const members = Store.state.users.filter(function (u) { return u.role === 'student' && u.groupId === g.id; });
+                  return (
+                    '<div class="mb-3">' +
+                      '<div class="text-xs" style="font-weight:800;color:var(--primary);margin-bottom:6px;">' + escapeHtml(g.name) + ' (' + members.length + '명)</div>' +
+                      '<div class="stack">' +
+                        members.map(function (st) {
+                          const rec = Logic.getAttendanceRecord(date, st.id);
+                          return (
+                            '<div class="row-card">' +
+                              '<div class="flex-between mb-2">' +
+                                '<strong>' + escapeHtml(st.name) + ' <span class="text-xs text-muted">' + escapeHtml(st.grade) + '</span></strong>' +
+                                '<div class="flex-wrap">' +
+                                  ['출석', '지각', '결석'].map(function (stLabel) {
+                                    const active = rec.status === stLabel;
+                                    const cls = active ? (stLabel === '결석' ? 'btn-rose' : (stLabel === '지각' ? 'btn-gold' : 'btn-emerald')) : 'btn-soft';
+                                    return '<button type="button" class="btn btn-xs ' + cls + '" data-action="set-att-status" data-id="' + st.id + '" data-val="' + stLabel + '">' + stLabel + '</button>';
+                                  }).join('') +
+                                '</div>' +
+                              '</div>' +
+                              '<form data-action="save-att-memo" data-id="' + st.id + '" class="flex-between">' +
+                                '<input name="memo" type="text" class="input" style="padding:7px 10px;" value="' + escapeHtml(rec.memo) + '" placeholder="결석/지각 사유 메모..." />' +
+                                '<button type="submit" class="btn btn-xs btn-dark" style="flex-shrink:0;">저장</button>' +
+                              '</form>' +
+                            '</div>'
+                          );
+                        }).join('') +
+                      '</div>' +
+                    '</div>'
+                  );
+                }).join('')) +
+          '</div>'
+        );
+      }
+
+      function renderMembersCrudSection() {
+        const teachers = Store.state.users.filter(function (u) { return u.role === 'teacher'; });
+        const students = Store.state.users.filter(function (u) { return u.role === 'student'; });
+
+        return (
+          '<div class="card">' +
+            '<div class="section-title"><span>🏫 반(그룹) 관리</span><button type="button" class="btn btn-xs btn-primary" data-action="open-group-modal">+ 반 추가</button></div>' +
+            '<div class="stack">' +
+              Store.state.groups.map(function (g) {
+                const t = Logic.getTeacherOfGroup(g.id);
+                return (
+                  '<div class="row-card flex-between">' +
+                    '<div><strong>' + escapeHtml(g.name) + '</strong><div class="text-xs text-muted">담당: ' + escapeHtml(t ? t.name + ' 선생님' : '미지정') + '</div></div>' +
+                    '<button type="button" class="btn btn-xs btn-soft" data-action="open-group-modal" data-id="' + g.id + '">수정</button>' +
+                  '</div>'
+                );
+              }).join('') +
+            '</div>' +
+          '</div>' +
+
+          '<div class="card">' +
+            '<div class="section-title"><span>👩‍🏫 담당선생님 관리</span><button type="button" class="btn btn-xs btn-emerald" data-action="open-user-modal" data-val="teacher">+ 선생님 추가</button></div>' +
+            '<div class="stack">' +
+              teachers.map(function (t) {
+                return (
+                  '<div class="row-card flex-between">' +
+                    '<div><strong>' + escapeHtml(t.name) + '</strong><div class="text-xs text-muted">' + escapeHtml(t.phone) + '</div></div>' +
+                    '<button type="button" class="btn btn-xs btn-soft" data-action="open-user-modal" data-id="' + t.id + '">수정</button>' +
+                  '</div>'
+                );
+              }).join('') +
+            '</div>' +
+          '</div>' +
+
+          '<div class="card">' +
+            '<div class="section-title"><span>🎒 학생 멤버 관리 (' + students.length + '명)</span><button type="button" class="btn btn-xs btn-primary" data-action="open-user-modal" data-val="student">+ 학생 추가</button></div>' +
+            '<div class="stack">' +
+              students.map(function (s) {
+                const g = Logic.getGroup(s.groupId);
+                return (
+                  '<div class="row-card flex-between">' +
+                    '<div>' +
+                      '<strong>' + escapeHtml(s.name) + '</strong> <span class="text-xs text-muted">' + escapeHtml(g ? g.name : '미배정') + ' · ' + escapeHtml(s.grade) + '</span>' +
+                      '<div class="text-xs text-muted">' + escapeHtml(s.phone) + ' · 생일 ' + escapeHtml(s.birthday) + '</div>' +
+                    '</div>' +
+                    '<div class="flex-wrap">' +
+                      '<button type="button" class="btn btn-xs btn-soft" data-action="open-user-modal" data-id="' + s.id + '">수정</button>' +
+                      '<button type="button" class="btn btn-xs btn-rose-soft" data-action="delete-user" data-id="' + s.id + '">삭제</button>' +
+                    '</div>' +
+                  '</div>'
+                );
+              }).join('') +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderAllPasswordsSection() {
+        return (
+          '<div class="card">' +
+            '<div class="section-title">' +
+              '<span>🔐 전체 멤버 비밀번호 관리</span>' +
+              '<button type="button" class="btn btn-xs btn-soft" data-action="toggle-show-pws">' + (ui.showAllPasswords ? '🙈 숨기기' : '👀 모두 보기') + '</button>' +
+            '</div>' +
+            '<div class="stack">' +
+              Store.state.users.map(function (u) {
+                return (
+                  '<div class="row-card flex-between">' +
+                    '<div>' +
+                      '<strong>' + escapeHtml(u.name) + '</strong> ' + roleLabel(u.role) +
+                      '<div class="text-xs font-mono text-muted mt-2">PW: ' + (ui.showAllPasswords ? escapeHtml(u.password) : '••••••••') + '</div>' +
+                    '</div>' +
+                    '<button type="button" class="btn btn-xs btn-primary-soft" data-action="open-pw-modal" data-id="' + u.id + '">수정</button>' +
+                  '</div>'
+                );
+              }).join('') +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderOpsSection() {
+        const s = Store.state.settings;
+        const base = getBaseUrl();
+        const qrs = [
+          { title: '⛪ 1부 출석 QR', url: base + '?qr=attendance' },
+          { title: '⚡ 2부 말씀퀴즈 QR', url: base + '?qr=quiz' },
+          { title: '🔋 예배시간 충전 QR', url: base + '?qr=charge' },
+          { title: '🎉 금주 이벤트 QR', url: base + '?qr=event' }
+        ];
+
+        return (
+          '<div class="card">' +
+            '<div class="section-title"><span>🎉 금주 이벤트 교체 (만나 보존)</span></div>' +
+            '<form data-action="save-event-ops" class="stack">' +
+              '<select name="activeEventId" class="select">' +
+                '<option value="bingo2027"' + (s.activeEventId === 'bingo2027' ? ' selected' : '') + '>2027.01.03 진급축하 3×3 이름 빙고</option>' +
+                '<option value="namequiz"' + (s.activeEventId === 'namequiz' ? ' selected' : '') + '>"누구일까요?" 이름·초성 퀴즈</option>' +
+                '<option value="rolling"' + (s.activeEventId === 'rolling' ? ' selected' : '') + '>신입 중1 환영 롤링페이퍼</option>' +
+                '<option value="oxmini"' + (s.activeEventId === 'oxmini' ? ' selected' : '') + '>설교 TMI 가짜뉴스 OX 미니게임</option>' +
+              '</select>' +
+              '<div class="grid-2">' +
+                '<input name="activeEventCycle" class="input" value="' + escapeHtml(s.activeEventCycle) + '" placeholder="회차 (예: 2027-01-03)" />' +
+                '<input name="activeEventReward" type="number" class="input" value="' + s.activeEventReward + '" placeholder="보상 만나" />' +
+              '</div>' +
+              '<button type="submit" class="btn btn-primary btn-block">금주 이벤트 적용</button>' +
+            '</form>' +
+          '</div>' +
+
+          '<div class="card">' +
+            '<div class="section-title"><span>⚙️ 주일 운영 · 충전 · 암송 설정</span></div>' +
+            '<form data-action="save-general-ops" class="stack">' +
+              '<div class="grid-2">' +
+                '<div><label class="text-xs text-muted">주일 날짜</label><input name="sundayDate" type="date" class="input" value="' + escapeHtml(s.sundayDate) + '" /></div>' +
+                '<div><label class="text-xs text-muted">출석 코드</label><input name="attendanceCode" class="input font-mono" value="' + escapeHtml(s.attendanceCode) + '" /></div>' +
+              '</div>' +
+              '<label class="flex-between row-card text-xs">' +
+                '<span>2부 퀴즈 시간 제한 (12:20~12:30만 오픈)</span>' +
+                '<input name="quizTimeLimitOn" type="checkbox"' + (s.quizTimeLimitOn ? ' checked' : '') + ' />' +
+              '</label>' +
+              '<div class="grid-3">' +
+                '<div><label class="text-xs text-muted">충전 분당</label><input name="ratePerMinute" type="number" class="input" value="' + s.chargeConfig.ratePerMinute + '" /></div>' +
+                '<div><label class="text-xs text-muted">최소(분)</label><input name="minMinutes" type="number" class="input" value="' + s.chargeConfig.minMinutes + '" /></div>' +
+                '<div><label class="text-xs text-muted">상한만나</label><input name="maxManna" type="number" class="input" value="' + s.chargeConfig.maxManna + '" /></div>' +
+              '</div>' +
+              '<input name="verseRef" class="input" value="' + escapeHtml(s.memoryVerse.ref) + '" placeholder="암송 구절 (예: 여호수아 1:9)" />' +
+              '<textarea name="verseText" class="textarea" rows="2" placeholder="암송 본문">' + escapeHtml(s.memoryVerse.text) + '</textarea>' +
+              '<button type="submit" class="btn btn-dark btn-block">운영 설정 저장</button>' +
+            '</form>' +
+          '</div>' +
+
+          '<div class="card">' +
+            '<div class="section-title"><span>📷 주일 QR 코드 (프로젝터 크게 보기)</span></div>' +
+            '<div class="grid-2">' +
+              qrs.map(function (q) {
+                return '<button type="button" class="btn btn-primary-soft" data-action="open-qr-projector" data-val="' + escapeHtml(q.url) + '" data-id="' + escapeHtml(q.title) + '">' + q.title + '</button>';
+              }).join('') +
+            '</div>' +
+          '</div>' +
+
+          '<div class="card">' +
+            '<div class="section-title"><span>💾 연말 시상 CSV & 데이터 백업</span></div>' +
+            '<div class="stack">' +
+              '<button type="button" class="btn btn-emerald btn-block" data-action="export-csv">📊 연말 시상용 엑셀(CSV) 다운로드</button>' +
+              '<button type="button" class="btn btn-soft btn-block" data-action="open-backup-modal">💾 JSON 데이터 백업 / 복원</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      /* =======================================================================
+         6. 모달 열기 함수들
+         ======================================================================= */
+      function openLoginModal() {
+        const users = Store.state.users;
+        openModal({
+          title: '🔑 로그인',
+          body:
+            '<form id="login-form" data-action="submit-login" class="stack">' +
+              '<div>' +
+                '<label class="text-xs text-muted">이름 선택</label>' +
+                '<select id="login-user-id" name="userId" class="select mt-2">' +
+                  users.map(function (u) {
+                    const tag = u.role === 'director' ? '[부장]' : (u.role === 'teacher' ? '[교사]' : '[' + u.grade + ']');
+                    return '<option value="' + u.id + '">' + tag + ' ' + escapeHtml(u.name) + '</option>';
+                  }).join('') +
+                '</select>' +
+              '</div>' +
+              '<div>' +
+                '<label class="text-xs text-muted">비밀번호 (학생: 생일4자리+전화뒤4자리 / 부장: 0000)</label>' +
+                '<input id="login-pw" name="password" type="password" class="input font-mono mt-2" placeholder="비밀번호 입력" />' +
+              '</div>' +
+            '</form>' +
+            '<div class="mt-3">' +
+              '<button type="button" class="btn btn-xs btn-soft btn-block" data-action="toggle-quick-acc">⚡ 빠른 테스트 계정 자동입력 보기/숨기기</button>' +
+              '<div id="quick-acc-box" style="display:none;margin-top:8px;" class="grid-2">' +
+                users.map(function (u) {
+                  return '<button type="button" class="btn btn-xs btn-primary-soft" data-action="quick-fill-login" data-id="' + u.id + '">' + escapeHtml(u.name) + ' (' + escapeHtml(u.password) + ')</button>';
+                }).join('') +
+              '</div>' +
+            '</div>',
+          foot:
+            '<button type="button" class="btn btn-soft" data-action="close-modal">닫기</button>' +
+            '<button type="submit" form="login-form" class="btn btn-primary">로그인</button>'
+        });
+      }
+
+      function openQrSimModal() {
+        openModal({
+          title: '📷 QR 스캔 시뮬레이터',
+          body:
+            '<p class="text-xs text-muted mb-3">카메라로 QR을 찍었을 때의 이동 동작을 바로 테스트합니다.</p>' +
+            '<div class="stack">' +
+              '<button type="button" class="btn btn-primary btn-block" data-action="sim-qr" data-val="attendance">⛪ 1부 예배 출석 QR 스캔</button>' +
+              '<button type="button" class="btn btn-gold btn-block" data-action="sim-qr" data-val="quiz">⚡ 2부 말씀퀴즈 QR 스캔</button>' +
+              '<button type="button" class="btn btn-primary-soft btn-block" data-action="sim-qr" data-val="charge">🔋 예배시간 충전 QR 스캔</button>' +
+              '<button type="button" class="btn btn-emerald btn-block" data-action="sim-qr" data-val="event">🎉 금주 이벤트 QR 스캔</button>' +
+            '</div>',
+          foot: '<button type="button" class="btn btn-soft" data-action="close-modal">닫기</button>'
+        });
+      }
+
+      function openAttendanceModal(student) {
+        const s = Store.state.settings;
+        const done = Logic.hasRef(student.id, 'att_' + s.sundayDate);
+        openModal({
+          title: done ? '✅ 주일 출석 완료' : '⛪ 1부 예배 출석 체크',
+          body: done
+            ? '<div style="text-align:center;padding:16px 0;"><div style="font-size:44px;">✅</div><p class="text-sm mt-2"><strong>' + escapeHtml(s.sundayDate) + '</strong> 출석이 완료되었습니다!</p></div>'
+            : ('<form id="att-form" data-action="submit-attendance">' +
+                '<p class="text-xs text-muted mb-3">예배실 화면의 출석 코드를 입력하세요. (기본 코드: ' + escapeHtml(s.attendanceCode) + ')</p>' +
+                '<input name="code" type="tel" class="input font-mono" style="text-align:center;letter-spacing:0.2em;" placeholder="출석 코드 4자리" />' +
+              '</form>'),
+          foot:
+            '<button type="button" class="btn btn-soft" data-action="close-modal">닫기</button>' +
+            (done ? '' : '<button type="submit" form="att-form" class="btn btn-primary">출석 확인 (+' + s.rewards.attendance + ' 만나)</button>')
+        });
+      }
+
+      function openChargeModal(student) {
+        const cfg = Store.state.settings.chargeConfig;
+        const st = Logic.getChargeStatus(student.id);
+
+        function fmt(sec) {
+          return String(Math.floor(sec / 3600)).padStart(2, '0') + ':' +
+                 String(Math.floor((sec % 3600) / 60)).padStart(2, '0') + ':' +
+                 String(sec % 60).padStart(2, '0');
+        }
 
         if (!st) {
-          clearChargeInterval();
-          root.innerHTML = `
-            <div class="modal-overlay">
-              <div class="modal-box">
-                <div class="modal-head">
-                  <h3 class="modal-title">🔋 예배시간 충전</h3>
-                  <button type="button" id="ch-x" class="modal-close" aria-label="닫기">✕</button>
-                </div>
-                <div class="modal-body">
-                  <p class="text-xs text-muted mb-3">예배 시간 동안 휴대폰을 충전함에 맡기고 집중하세요. 브라우저를 닫아도 시간이 유지되며, 충전 시간에 비례해 만나를 신청할 수 있습니다.</p>
-                  <div class="grid-3" style="text-align:center;background:#f8fafc;padding:12px;border-radius:12px;border:1px solid var(--border);">
-                    <div><div class="text-xs text-muted">단가</div><strong style="color:var(--gold);">분당 ${cfg.ratePerMinute}</strong></div>
-                    <div><div class="text-xs text-muted">최소</div><strong>${cfg.minMinutes}분</strong></div>
-                    <div><div class="text-xs text-muted">상한</div><strong style="color:var(--indigo);">${cfg.maxManna}만나</strong></div>
-                  </div>
-                </div>
-                <div class="modal-foot">
-                  <button type="button" id="ch-close" class="btn btn-soft">닫기</button>
-                  <button type="button" id="ch-start" class="btn btn-gold">🔌 충전 시작하기</button>
-                </div>
-              </div>
-            </div>
-          `;
-          document.getElementById('ch-x').onclick = closeModal;
-          document.getElementById('ch-close').onclick = closeModal;
-          document.getElementById('ch-start').onclick = () => {
-            AppLogic.startChargeTimer(student.id);
-            showToast('🔌 예배시간 충전이 시작되었습니다!');
-            draw();
-          };
+          openModal({
+            title: '🔋 예배시간 충전',
+            body:
+              '<p class="text-xs text-muted mb-3">예배 중 휴대폰을 맡기고 집중한 시간에 비례해 만나를 받습니다. 브라우저를 닫아도 시간이 유지됩니다.</p>' +
+              '<div class="grid-3 row-card" style="text-align:center;">' +
+                '<div><div class="text-xs text-muted">단가</div><strong>분당 ' + cfg.ratePerMinute + '</strong></div>' +
+                '<div><div class="text-xs text-muted">최소</div><strong>' + cfg.minMinutes + '분</strong></div>' +
+                '<div><div class="text-xs text-muted">상한</div><strong>' + cfg.maxManna + '만나</strong></div>' +
+              '</div>',
+            foot:
+              '<button type="button" class="btn btn-soft" data-action="close-modal">닫기</button>' +
+              '<button type="button" class="btn btn-gold" data-action="charge-start">🔌 충전 시작하기</button>'
+          });
           return;
         }
 
-        const fmt = sec => `${String(Math.floor(sec/3600)).padStart(2,'0')}:${String(Math.floor((sec%3600)/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`;
-        root.innerHTML = `
-          <div class="modal-overlay">
-            <div class="modal-box">
-              <div class="modal-head">
-                <h3 class="modal-title">⚡ 예배시간 충전 중</h3>
-                <button type="button" id="ch-x" class="modal-close" aria-label="닫기">✕</button>
-              </div>
-              <div class="modal-body">
-                <div id="ch-err" class="form-err"></div>
-                <div style="background:#0f172a;color:#fff;border-radius:16px;padding:18px;text-align:center;margin-bottom:12px;">
-                  <div class="text-xs" style="color:#94a3b8;">경과 시간</div>
-                  <div id="charge-live-time" class="font-mono" style="font-size:32px;font-weight:900;color:#fde68a;margin:4px 0;">${fmt(st.elapsedSec)}</div>
-                  <div id="charge-live-manna" style="font-size:14px;font-weight:800;color:#34d399;">예상 만나: +${st.expectedManna} 만나</div>
-                </div>
-                <button type="button" id="ch-ff" class="btn btn-indigo-soft btn-block mb-2">⏩ +10분 테스트 빨리감기</button>
-                <button type="button" id="ch-cancel" class="btn btn-rose-soft btn-block">충전 취소 (기록 삭제)</button>
-              </div>
-              <div class="modal-foot">
-                <button type="button" id="ch-close" class="btn btn-soft">닫기</button>
-                <button type="button" id="ch-stop" class="btn btn-emerald">✅ 종료 & 승인 요청</button>
-              </div>
-            </div>
-          </div>
-        `;
+        openModal({
+          title: '⚡ 예배시간 충전 중',
+          body:
+            '<div style="background:#0f172a;color:#fff;border-radius:16px;padding:18px;text-align:center;margin-bottom:12px;">' +
+              '<div class="text-xs" style="color:#94a3b8;">경과 시간</div>' +
+              '<div id="charge-timer-text" class="font-mono" style="font-size:32px;font-weight:900;color:#fde68a;margin:4px 0;">' + fmt(st.elapsedSec) + '</div>' +
+              '<div id="charge-manna-text" style="font-size:14px;font-weight:800;color:#34d399;">예상 만나: +' + st.expectedManna + ' 만나</div>' +
+            '</div>' +
+            '<div class="stack">' +
+              '<button type="button" class="btn btn-primary-soft btn-block" data-action="charge-ff">⏩ +10분 테스트 빨리감기</button>' +
+              '<button type="button" class="btn btn-rose-soft btn-block" data-action="charge-cancel">충전 취소 (초기화)</button>' +
+            '</div>',
+          foot:
+            '<button type="button" class="btn btn-soft" data-action="close-modal">닫기</button>' +
+            '<button type="button" class="btn btn-emerald" data-action="charge-submit">✅ 종료 & 만나 신청</button>'
+        });
 
-        const updateLiveOnly = () => {
-          const live = AppLogic.getChargeTimer(student.id);
-          if (!live) return clearChargeInterval();
-          const c = document.getElementById('charge-live-time');
-          const e = document.getElementById('charge-live-manna');
-          if (c) c.textContent = fmt(live.elapsedSec);
-          if (e) e.textContent = `예상 만나: +${live.expectedManna} 만나`;
-        };
-
-        document.getElementById('ch-x').onclick = () => { closeModal(); renderApp(); };
-        document.getElementById('ch-close').onclick = () => { closeModal(); renderApp(); };
-        document.getElementById('ch-ff').onclick = () => {
-          AppLogic.fastForwardChargeTimer(student.id, 10);
-          showModalError('ch-err', '');
-          updateLiveOnly();
-        };
-        document.getElementById('ch-cancel').onclick = () => {
-          AppLogic.clearChargeTimer(student.id);
-          closeModal();
-          showToast('충전이 취소되었습니다.', 'info');
-          renderApp();
-        };
-        document.getElementById('ch-stop').onclick = () => {
-          const btn = document.getElementById('ch-stop');
-          if (btn.disabled) return;
-          const live = AppLogic.getChargeTimer(student.id);
-          if (!live || live.elapsedMin < cfg.minMinutes) {
-            return showModalError('ch-err', `최소 ${cfg.minMinutes}분 이상 충전해야 신청할 수 있습니다. (현재 ${live ? live.elapsedMin : 0}분)`);
-          }
-          btn.disabled = true;
-          AppLogic.clearChargeTimer(student.id);
-          AppLogic.submitQuestRequest(student, 'charge', '예배시간 충전', live.expectedManna, `${live.elapsedMin}분 예배시간 집중 충전`);
-          closeModal();
-          showToast(`🔔 담당선생님과 부장님께 충전 기록(+${live.expectedManna} 만나)을 보냈습니다!`);
-          renderApp();
-        };
-
-        clearChargeInterval();
-        chargeInterval = setInterval(updateLiveOnly, 1000);
+        liveChargeTimerId = setInterval(function () {
+          const live = Logic.getChargeStatus(student.id);
+          if (!live) return clearModalTimers();
+          const tEl = document.getElementById('charge-timer-text');
+          const mEl = document.getElementById('charge-manna-text');
+          if (tEl) tEl.textContent = fmt(live.elapsedSec);
+          if (mEl) mEl.textContent = '예상 만나: +' + live.expectedManna + ' 만나';
+        }, 1000);
       }
-      draw();
-    }
 
-    function openQuizModal(student) {
-      const date = DataStore.state.settings.sundayDate;
-      const refId = `quiz_${date}`;
-      const chk = AppLogic.isQuizOpenNow();
-      if (!chk.open) return showToast(`2부 말씀퀴즈는 12:20~12:30에 열립니다 (현재 ${chk.nowStr})`, 'info');
-      if (AppLogic.hasLedgerRef(student.id, refId)) return showToast('이미 이번 주 2부 말씀퀴즈를 완료했습니다!', 'info');
+      function openRequestModal(questId, questTitle, reward) {
+        openModal({
+          title: '🔔 ' + questTitle + ' (+' + reward + ' 만나)',
+          body:
+            '<form id="req-form" data-action="submit-quest-req" data-id="' + escapeHtml(questId) + '" data-val="' + escapeHtml(questTitle) + '">' +
+              '<input type="hidden" name="reward" value="' + reward + '" />' +
+              '<p class="text-xs text-muted mb-3">신청하면 담당선생님과 부장님께 알림이 전달되며, 승인 시 만나가 적립됩니다.</p>' +
+              '<input name="detail" type="text" class="input" placeholder="간단한 활동 메모 (선택)" />' +
+            '</form>',
+          foot:
+            '<button type="button" class="btn btn-soft" data-action="close-modal">취소</button>' +
+            '<button type="submit" form="req-form" class="btn btn-primary">승인 요청 보내기</button>'
+        });
+      }
 
-      const qs = DataStore.state.quizzes;
-      if (!qs.length) return showToast('등록된 퀴즈 문제가 없습니다.', 'info');
-      let idx = 0, correct = 0;
+      let quizSession = null;
+      function openQuizModal(student) {
+        const chk = Logic.isQuizTimeOpen();
+        if (!chk.open) {
+          showToast('2부 말씀퀴즈는 12:20~12:30에 열립니다 (현재 ' + chk.now + ')', 'info');
+          return;
+        }
+        const refId = 'quiz_' + Store.state.settings.sundayDate;
+        if (Logic.hasRef(student.id, refId)) {
+          showToast('이미 이번 주 2부 말씀퀴즈를 완료했습니다!', 'info');
+          return;
+        }
+        quizSession = { idx: 0, correct: 0, qs: Store.state.quizzes };
+        renderQuizStep();
+      }
 
-      function draw() {
-        if (idx >= qs.length) {
-          const gain = correct * Number(DataStore.state.settings.rewards.quizPerQ || 10);
-          if (gain > 0) {
-            AppLogic.addLedger({
-              studentId: student.id, amount: gain, category: 'quest', refId,
-              title: `${date} 2부 말씀퀴즈 (${correct}/${qs.length})`,
-              approvedByName: '자동채점', approvedByRole: 'system'
+      function renderQuizStep() {
+        const qs = quizSession.qs;
+        if (quizSession.idx >= qs.length) {
+          const student = Logic.getCurrentUser();
+          const gain = quizSession.correct * Number(Store.state.settings.rewards.quizPerQ || 10);
+          if (gain > 0 && student) {
+            Logic.addLedger({
+              studentId: student.id,
+              amount: gain,
+              category: 'quest',
+              refId: 'quiz_' + Store.state.settings.sundayDate,
+              title: Store.state.settings.sundayDate + ' 2부 말씀퀴즈 (' + quizSession.correct + '/' + qs.length + ')',
+              approvedBy: '자동채점'
             });
           }
           closeModal();
-          showToast(`🎉 말씀퀴즈 완료! (${correct}/${qs.length} 정답 · +${gain} 만나)`);
+          showToast('🎉 말씀퀴즈 완료! (' + quizSession.correct + '/' + qs.length + ' 정답 · +' + gain + ' 만나)');
           renderApp();
           return;
         }
-        const item = qs[idx];
-        document.getElementById('modal-root').innerHTML = `
-          <div class="modal-overlay">
-            <div class="modal-box">
-              <div class="modal-head">
-                <h3 class="modal-title">⚡ 말씀퀴즈 (${idx + 1}/${qs.length})</h3>
-                <button type="button" id="qz-x" class="modal-close" aria-label="닫기">✕</button>
-              </div>
-              <div class="modal-body">
-                <p style="font-size:15px;font-weight:800;margin:0 0 16px;">${item.question}</p>
-                <div class="row-list">
-                  ${item.options.map((opt, i) => `<button type="button" data-qopt="${i}" class="btn btn-soft btn-block" style="justify-content:flex-start;">${opt}</button>`).join('')}
-                </div>
-              </div>
-              <div class="modal-foot">
-                <button type="button" id="qz-close" class="btn btn-soft">닫기</button>
-              </div>
-            </div>
-          </div>
-        `;
-        document.getElementById('qz-x').onclick = closeModal;
-        document.getElementById('qz-close').onclick = closeModal;
-        document.querySelectorAll('[data-qopt]').forEach(b => {
-          b.onclick = () => {
-            if (Number(b.dataset.qopt) === item.answer) { correct++; showToast('⭕ 정답!'); }
-            else showToast('❌ 아쉽네요!', 'error');
-            idx++; draw();
-          };
+        const item = qs[quizSession.idx];
+        openModal({
+          title: '⚡ 2부 말씀퀴즈 (' + (quizSession.idx + 1) + '/' + qs.length + ')',
+          body:
+            '<p style="font-size:15px;font-weight:800;margin:0 0 14px;">' + escapeHtml(item.question) + '</p>' +
+            '<div class="stack">' +
+              item.options.map(function (opt, i) {
+                return '<button type="button" class="btn btn-soft btn-block" style="justify-content:flex-start;" data-action="quiz-answer" data-val="' + i + '">' + (i + 1) + '. ' + escapeHtml(opt) + '</button>';
+              }).join('') +
+            '</div>',
+          foot: '<button type="button" class="btn btn-soft" data-action="close-modal">닫기</button>'
         });
       }
-      draw();
-    }
 
-    function openMemoryModal(student) {
-      const date = DataStore.state.settings.sundayDate;
-      const refId = `memory_${date}`;
-      const verse = DataStore.state.settings.memoryVerse;
-      const reward = Number(DataStore.state.settings.rewards.memory || 40);
-      let hintTimer = null;
-
-      document.getElementById('modal-root').innerHTML = `
-        <div class="modal-overlay">
-          <div class="modal-box">
-            <div class="modal-head">
-              <h3 class="modal-title">✍️ 암송 입력 (+${reward} 만나)</h3>
-              <button type="button" id="mem-x" class="modal-close" aria-label="닫기">✕</button>
-            </div>
-            <form id="mem-form" class="modal-body">
-              <div id="mem-err" class="form-err"></div>
-              <div class="flex-between mb-3 row-card">
-                <div><div class="text-xs text-muted">금주 암송 구절</div><strong>${verse.ref}</strong></div>
-                <button type="button" id="mem-hint" class="btn btn-xs btn-emerald">👀 3초 힌트</button>
-              </div>
-              <div id="mem-hbox" style="display:none;padding:10px 12px;border-radius:12px;background:var(--emerald-soft);color:#065f46;font-size:12px;font-weight:700;margin-bottom:10px;">"${verse.text}"</div>
-              <div class="flex-between text-xs mb-2">
-                <span class="text-muted">85% 이상 시 통과</span>
-                <strong id="mem-acc" style="color:var(--emerald);">정확도 0%</strong>
-              </div>
-              <textarea id="mem-in" class="textarea" rows="3" placeholder="암송한 말씀을 입력하세요..."></textarea>
-            </form>
-            <div class="modal-foot">
-              <button type="button" id="mem-close" class="btn btn-soft">닫기</button>
-              <button type="submit" form="mem-form" id="mem-go" class="btn btn-emerald">채점 & 만나 받기</button>
-            </div>
-          </div>
-        </div>
-      `;
-      const cleanupClose = () => { if (hintTimer) clearTimeout(hintTimer); closeModal(); };
-      document.getElementById('mem-x').onclick = cleanupClose;
-      document.getElementById('mem-close').onclick = cleanupClose;
-      document.getElementById('mem-hint').onclick = () => {
-        const b = document.getElementById('mem-hbox');
-        b.style.display = 'block';
-        if (hintTimer) clearTimeout(hintTimer);
-        hintTimer = setTimeout(() => { b.style.display = 'none'; }, 3000);
-      };
-      const inp = document.getElementById('mem-in');
-      inp.oninput = () => {
-        showModalError('mem-err', '');
-        document.getElementById('mem-acc').textContent = `정확도 ${AppLogic.calcVerseAccuracy(verse.text, inp.value)}%`;
-      };
-      document.getElementById('mem-form').onsubmit = e => {
-        e.preventDefault();
-        const btn = document.getElementById('mem-go');
-        if (btn.disabled) return;
-        const acc = AppLogic.calcVerseAccuracy(verse.text, inp.value);
-        if (acc < 85) return showModalError('mem-err', `현재 정확도 ${acc}%입니다. 85% 이상 입력해 주세요!`);
-        btn.disabled = true;
-        if (AppLogic.hasLedgerRef(student.id, refId)) {
-          cleanupClose();
-          return showToast(`정확도 ${acc}%! (이미 이번 주 암송 만나를 받았습니다)`, 'info');
-        }
-        AppLogic.addLedger({
-          studentId: student.id, amount: reward, category: 'quest', refId,
-          title: `${verse.ref} 암송 통과 (${acc}%)`, approvedByName: '자동채점', approvedByRole: 'system'
-        });
-        cleanupClose();
-        showToast(`🎉 암송 통과 (${acc}%)! +${reward} 만나 지급!`);
-        renderApp();
-      };
-    }
-
-    function openRequestModal(student, questId, questTitle, reward, placeholder) {
-      document.getElementById('modal-root').innerHTML = `
-        <div class="modal-overlay">
-          <div class="modal-box">
-            <div class="modal-head">
-              <h3 class="modal-title">${questTitle} (+${reward} 만나)</h3>
-              <button type="button" id="rq-x" class="modal-close" aria-label="닫기">✕</button>
-            </div>
-            <form id="rq-form" class="modal-body">
-              <div id="rq-err" class="form-err"></div>
-              <p class="text-xs text-muted mb-3">신청하면 담당선생님과 부장님께 알림이 전달되며, 승인 시 만나가 적립됩니다.</p>
-              <input id="rq-detail" class="input" type="text" placeholder="${placeholder}" />
-            </form>
-            <div class="modal-foot">
-              <button type="button" id="rq-close" class="btn btn-soft">취소</button>
-              <button type="submit" form="rq-form" id="rq-go" class="btn btn-primary">승인 요청 보내기 🔔</button>
-            </div>
-          </div>
-        </div>
-      `;
-      document.getElementById('rq-x').onclick = closeModal;
-      document.getElementById('rq-close').onclick = closeModal;
-      document.getElementById('rq-form').onsubmit = e => {
-        e.preventDefault();
-        const btn = document.getElementById('rq-go');
-        if (btn.disabled) return;
-        btn.disabled = true;
-        AppLogic.submitQuestRequest(student, questId, questTitle, reward, document.getElementById('rq-detail').value.trim());
-        closeModal();
-        showToast(`🔔 [${questTitle}] 승인 요청을 보냈습니다!`);
-        renderApp();
-      };
-    }
-
-    function openPasswordEditModal(targetUserId) {
-      const target = AppLogic.getUser(targetUserId);
-      if (!target) return;
-      document.getElementById('modal-root').innerHTML = `
-        <div class="modal-overlay">
-          <div class="modal-box" style="max-width:360px;">
-            <div class="modal-head">
-              <h3 class="modal-title">🔐 ${target.name} 비밀번호 수정</h3>
-              <button type="button" id="pw-x" class="modal-close" aria-label="닫기">✕</button>
-            </div>
-            <form id="pw-form" class="modal-body">
-              <div id="pw-err" class="form-err"></div>
-              <label class="text-xs text-muted">새 비밀번호</label>
-              <input id="pw-val" class="input mt-2 font-mono" type="text" value="${target.password}" placeholder="새 비밀번호 입력" />
-            </form>
-            <div class="modal-foot">
-              <button type="button" id="pw-close" class="btn btn-soft">취소</button>
-              <button type="submit" form="pw-form" id="pw-save" class="btn btn-primary">저장하기</button>
-            </div>
-          </div>
-        </div>
-      `;
-      document.getElementById('pw-x').onclick = closeModal;
-      document.getElementById('pw-close').onclick = closeModal;
-      document.getElementById('pw-form').onsubmit = e => {
-        e.preventDefault();
-        const val = document.getElementById('pw-val').value.trim();
-        if (!val) return showModalError('pw-err', '비밀번호를 입력해 주세요.');
-        target.password = val;
-        DataStore.commit();
-        closeModal();
-        showToast(`${target.name}님의 비밀번호가 변경되었습니다.`);
-        renderApp();
-      };
-    }
-
-    function openGroupCrudModal(groupId) {
-      const ex = groupId ? AppLogic.getGroup(groupId) : null;
-      const teachers = DataStore.state.users.filter(u => u.role === 'teacher');
-      document.getElementById('modal-root').innerHTML = `
-        <div class="modal-overlay">
-          <div class="modal-box">
-            <div class="modal-head">
-              <h3 class="modal-title">${ex ? '반(그룹) 수정' : '새 반(그룹) 추가'}</h3>
-              <button type="button" id="gr-x" class="modal-close" aria-label="닫기">✕</button>
-            </div>
-            <form id="gr-form" class="modal-body">
-              <div id="gr-err" class="form-err"></div>
-              <label class="text-xs text-muted">반 이름</label>
-              <input id="gr-name" class="input mt-2 mb-3" value="${ex ? ex.name : ''}" placeholder="예: 중1 믿음반" />
-              <label class="text-xs text-muted">담당선생님 지정</label>
-              <select id="gr-teacher" class="select mt-2">
-                <option value="">미지정</option>
-                ${teachers.map(t => `<option value="${t.id}" ${ex && ex.teacherId === t.id ? 'selected' : ''}>${t.name} 선생님</option>`).join('')}
-              </select>
-            </form>
-            <div class="modal-foot">
-              <button type="button" id="gr-close" class="btn btn-soft">취소</button>
-              <button type="submit" form="gr-form" id="gr-save" class="btn btn-primary">저장하기</button>
-            </div>
-          </div>
-        </div>
-      `;
-      document.getElementById('gr-x').onclick = closeModal;
-      document.getElementById('gr-close').onclick = closeModal;
-      document.getElementById('gr-form').onsubmit = e => {
-        e.preventDefault();
-        const name = document.getElementById('gr-name').value.trim();
-        const teacherId = document.getElementById('gr-teacher').value;
-        if (!name) return showModalError('gr-err', '반 이름을 입력해 주세요.');
-        if (ex) { ex.name = name; ex.teacherId = teacherId; }
-        else DataStore.state.groups.push({ id: 'G_' + Date.now(), name, teacherId });
-        DataStore.commit(); closeModal(); showToast('반 정보가 저장되었습니다.'); renderApp();
-      };
-    }
-
-    function openUserCrudModal(role, userId) {
-      const ex = userId ? AppLogic.getUser(userId) : null;
-      const r = ex ? ex.role : role;
-      const groups = DataStore.state.groups;
-
-      document.getElementById('modal-root').innerHTML = `
-        <div class="modal-overlay">
-          <div class="modal-box">
-            <div class="modal-head">
-              <h3 class="modal-title">${ex ? '정보 수정' : (r === 'teacher' ? '담당선생님 추가' : '학생 멤버 추가')}</h3>
-              <button type="button" id="us-x" class="modal-close" aria-label="닫기">✕</button>
-            </div>
-            <form id="us-form" class="modal-body">
-              <div id="us-err" class="form-err"></div>
-              <div class="grid-2 mb-2">
-                <input id="us-name" class="input" value="${ex ? ex.name : ''}" placeholder="이름 (필수)" />
-                <input id="us-phone" class="input" value="${ex ? ex.phone : '010-'}" placeholder="전화번호" />
-              </div>
-              ${r === 'student' ? `
-                <div class="grid-2 mb-2">
-                  <select id="us-group" class="select">
-                    <option value="">반 선택</option>
-                    ${groups.map(g => `<option value="${g.id}" ${ex && ex.groupId === g.id ? 'selected' : ''}>${g.name} (${AppLogic.getTeacherOfGroup(g.id)?.name || '미지정'} T)</option>`).join('')}
-                  </select>
-                  <input id="us-grade" class="input" value="${ex ? ex.grade : '중1'}" placeholder="학년 (예: 중1)" />
-                </div>
-                <div class="grid-2 mb-2">
-                  <select id="us-gender" class="select">
-                    <option value="">성별 선택</option>
-                    <option value="남" ${ex && ex.gender === '남' ? 'selected' : ''}>남</option>
-                    <option value="여" ${ex && ex.gender === '여' ? 'selected' : ''}>여</option>
-                  </select>
-                  <input id="us-birth" class="input" maxlength="4" value="${ex ? ex.birthday : ''}" placeholder="생일 4자리 (MMDD)" />
-                </div>
-              ` : ''}
-              <label class="text-xs text-muted">비밀번호 (직접 수정 가능)</label>
-              <input id="us-pw" class="input mt-2 font-mono" value="${ex ? ex.password : (r === 'teacher' ? '1111' : '')}" placeholder="생일4+번호4 자동생성 또는 입력" />
-            </form>
-            <div class="modal-foot">
-              <button type="button" id="us-close" class="btn btn-soft">취소</button>
-              <button type="submit" form="us-form" id="us-save" class="btn btn-primary">저장하기</button>
-            </div>
-          </div>
-        </div>
-      `;
-
-      if (!ex && r === 'student') {
-        const autoPw = () => {
-          document.getElementById('us-pw').value = suggestStudentPassword(document.getElementById('us-birth').value, document.getElementById('us-phone').value);
-        };
-        document.getElementById('us-phone').oninput = autoPw;
-        document.getElementById('us-birth').oninput = autoPw;
-      }
-
-      document.getElementById('us-x').onclick = closeModal;
-      document.getElementById('us-close').onclick = closeModal;
-      document.getElementById('us-form').onsubmit = e => {
-        e.preventDefault();
-        const btn = document.getElementById('us-save');
-        if (btn.disabled) return;
-        const name = document.getElementById('us-name').value.trim();
-        const phone = document.getElementById('us-phone').value.trim();
-        const password = document.getElementById('us-pw').value.trim() || '1234';
-        if (!name) return showModalError('us-err', '이름을 입력해 주세요.');
-        btn.disabled = true;
-        const payload = {
-          name, phone, password, role: r,
-          groupId: r === 'student' ? document.getElementById('us-group').value : '',
-          grade: r === 'student' ? document.getElementById('us-grade').value.trim() : '교사',
-          gender: r === 'student' ? document.getElementById('us-gender').value : '',
-          birthday: r === 'student' ? document.getElementById('us-birth').value.trim() : ''
-        };
-        if (ex) Object.assign(ex, payload);
-        else DataStore.state.users.push({ id: (r === 'teacher' ? 'T_' : 'S_') + Date.now(), ...payload });
-        DataStore.commit(); closeModal(); showToast('저장되었습니다!'); renderApp();
-      };
-    }
-
-    function openStudentBreakdownModal(studentId) {
-      const st = AppLogic.getUser(studentId);
-      if (!st) return;
-      const br = AppLogic.getMannaBreakdown(studentId);
-      document.getElementById('modal-root').innerHTML = `
-        <div class="modal-overlay">
-          <div class="modal-box">
-            <div class="modal-head">
-              <h3 class="modal-title">✨ ${st.name} 만나 내역</h3>
-              <button type="button" id="bd-x" class="modal-close" aria-label="닫기">✕</button>
-            </div>
-            <div class="modal-body">
-              <div class="grid-3 mb-3" style="text-align:center;">
-                <div class="row-card"><div class="text-xs text-muted">퀘스트</div><strong>${br.quest}</strong></div>
-                <div class="row-card"><div class="text-xs text-muted">이벤트</div><strong>${br.event}</strong></div>
-                <div class="row-card"><div class="text-xs text-muted">특별지급</div><strong>${br.manual}</strong></div>
-              </div>
-              <div class="row-list">
-                ${br.logs.slice(0, 12).map(l => `
-                  <div class="row-card flex-between text-xs">
-                    <div><strong>${l.title}</strong><div class="text-muted">${l.createdAt}</div></div>
-                    <strong style="color:var(--gold);">+${l.amount}</strong>
-                  </div>
-                `).join('') || '<p class="text-xs text-muted" style="text-align:center;">기록이 없습니다.</p>'}
-              </div>
-            </div>
-            <div class="modal-foot">
-              <button type="button" id="bd-close" class="btn btn-soft">닫기</button>
-            </div>
-          </div>
-        </div>
-      `;
-      document.getElementById('bd-x').onclick = closeModal;
-      document.getElementById('bd-close').onclick = closeModal;
-    }
-<!-- ... existing code ... -->
-        document.getElementById('modal-root').innerHTML = `
-          <div class="modal-overlay"><div class="modal-box" style="text-align:center;">
-            <div class="modal-head"><h3 class="modal-title">⚡ 설교 OX (${i+1}/${qs.length})</h3><button type="button" id="eo-x" class="modal-close" aria-label="닫기">✕</button></div>
-            <div class="modal-body">
-              <p style="font-size:15px;font-weight:800;margin:12px 0 22px;">${qs[i].q}</p>
-              <div class="grid-2">
-                <button type="button" data-eo="O" class="btn btn-primary" style="font-size:24px;padding:18px;">O</button>
-                <button type="button" data-eo="X" class="btn btn-rose" style="font-size:24px;padding:18px;">X</button>
-              </div>
-            </div>
-            <div class="modal-foot"><button type="button" id="eo-close" class="btn btn-soft">닫기</button></div>
-          </div></div>
-        `;
-        document.getElementById('eo-x').onclick = closeModal;
-        document.getElementById('eo-close').onclick = closeModal;
-        document.querySelectorAll('[data-eo]').forEach(b => {
-          b.onclick = () => { if (b.dataset.eo === qs[i].a) ok++; i++; draw(); };
+      function openMemoryModal(student) {
+        const v = Store.state.settings.memoryVerse;
+        const reward = Store.state.settings.rewards.memory;
+        openModal({
+          title: '✍️ 암송 입력 (+' + reward + ' 만나)',
+          body:
+            '<form id="mem-form" data-action="submit-memory">' +
+              '<div class="row-card flex-between mb-3">' +
+                '<div><div class="text-xs text-muted">금주 암송 구절</div><strong>' + escapeHtml(v.ref) + '</strong></div>' +
+                '<button type="button" class="btn btn-xs btn-emerald" data-action="memory-hint">👀 3초 힌트</button>' +
+              '</div>' +
+              '<div id="mem-hint-box" style="display:none;padding:10px;border-radius:10px;background:var(--emerald-soft);color:#065f46;font-size:12px;font-weight:700;margin-bottom:10px;">' + escapeHtml(v.text) + '</div>' +
+              '<div class="flex-between text-xs mb-2"><span class="text-muted">띄어쓰기·문장부호 무시 · 85% 이상 통과</span><strong id="mem-acc" style="color:var(--emerald);">정확도 0%</strong></div>' +
+              '<textarea id="mem-input" name="text" class="textarea" rows="3" placeholder="암송한 말씀을 입력하세요..." data-action="memory-typing"></textarea>' +
+            '</form>',
+          foot:
+            '<button type="button" class="btn btn-soft" data-action="close-modal">닫기</button>' +
+            '<button type="submit" form="mem-form" class="btn btn-emerald">채점 & 만나 받기</button>'
         });
       }
-      draw();
-    }
 
-    function launchEscapeEvent(user) {
-      let step = 1;
-      function draw() {
-        document.getElementById('modal-root').innerHTML = `
-          <div class="modal-overlay"><div class="modal-box">
-            <div class="modal-head"><h3 class="modal-title">🔐 말씀 방탈출 (${step}/3)</h3><button type="button" id="es-x" class="modal-close" aria-label="닫기">✕</button></div>
-            <div class="modal-body">
-              <div id="es-err" class="form-err"></div>
-              ${step === 1 ? `
-                <p class="text-xs text-muted mb-3">1단계: 여호수아 1장 [ ? ]절 "강하고 담대하라"</p>
-                <div class="grid-3">
-                  <button type="button" data-es1="0" class="btn btn-soft">3절</button>
-                  <button type="button" data-es1="1" class="btn btn-soft">9절</button>
-                  <button type="button" data-es1="0" class="btn btn-soft">12절</button>
-                </div>
-              ` : step === 2 ? `
-                <p class="text-xs text-muted mb-3">2단계: 우리 청소년부 2부 퀴즈 시작 시각(분)은 12시 [ ? ]분</p>
-                <div class="grid-3">
-                  <button type="button" data-es2="0" class="btn btn-soft">10분</button>
-                  <button type="button" data-es2="1" class="btn btn-soft">20분</button>
-                  <button type="button" data-es2="0" class="btn btn-soft">40분</button>
-                </div>
-              ` : `
-                <p class="text-xs text-muted mb-2">최종 자물쇠: 1단계 숫자(9) + 2단계 숫자(20)를 이어서 입력하세요!</p>
-                <input id="es-code" class="input" type="tel" maxlength="3" placeholder="3자리 숫자 (힌트: 920)" style="text-align:center;letter-spacing:0.3em;" />
-              `}
-            </div>
-            <div class="modal-foot">
-              <button type="button" id="es-close" class="btn btn-soft">닫기</button>
-              ${step === 3 ? `<button type="button" id="es-go" class="btn btn-emerald">자물쇠 열기 🔓</button>` : ''}
-            </div>
-          </div></div>
-        `;
-        document.getElementById('es-x').onclick = closeModal;
-        document.getElementById('es-close').onclick = closeModal;
-        document.querySelectorAll('[data-es1]').forEach(b => { b.onclick = () => { if (b.dataset.es1 === '1') { step = 2; draw(); } else showModalError('es-err', '다시 생각해 보세요!'); }; });
-        document.querySelectorAll('[data-es2]').forEach(b => { b.onclick = () => { if (b.dataset.es2 === '1') { step = 3; draw(); } else showModalError('es-err', '12시 20분입니다!'); }; });
-        const go = document.getElementById('es-go');
-        if (go) go.onclick = () => {
-          if (document.getElementById('es-code').value.trim() === '920') {
-            closeModal();
-            awardEventOnce(user, '3단계 말씀 방탈출', DataStore.state.settings.activeEventReward);
-            renderApp();
-          } else showModalError('es-err', '비밀번호가 틀렸습니다! (힌트: 920)');
-        };
+      function openGroupModal(groupId) {
+        const g = groupId ? Logic.getGroup(groupId) : null;
+        const teachers = Store.state.users.filter(function (u) { return u.role === 'teacher'; });
+        openModal({
+          title: g ? '반(그룹) 수정' : '새 반(그룹) 추가',
+          body:
+            '<form id="group-form" data-action="submit-group" data-id="' + escapeHtml(groupId || '') + '" class="stack">' +
+              '<div><label class="text-xs text-muted">반 이름</label><input name="name" class="input mt-2" value="' + escapeHtml(g ? g.name : '') + '" placeholder="예: 중1 믿음반" /></div>' +
+              '<div><label class="text-xs text-muted">담당선생님</label>' +
+                '<select name="teacherId" class="select mt-2">' +
+                  '<option value="">미지정</option>' +
+                  teachers.map(function (t) { return '<option value="' + t.id + '"' + (g && g.teacherId === t.id ? ' selected' : '') + '>' + escapeHtml(t.name) + ' 선생님</option>'; }).join('') +
+                '</select>' +
+              '</div>' +
+            '</form>',
+          foot:
+            '<button type="button" class="btn btn-soft" data-action="close-modal">취소</button>' +
+            '<button type="submit" form="group-form" class="btn btn-primary">저장</button>'
+        });
       }
-      draw();
-    }
 
-    function launchTelepathyEvent(user) {
-      const keywords = ['강하고 담대하라', '순종', '만나', '동행', '기도', '감사'];
-      document.getElementById('modal-root').innerHTML = `
-        <div class="modal-overlay"><div class="modal-box">
-          <div class="modal-head"><h3 class="modal-title">📡 우리 반 텔레파시</h3><button type="button" id="tp-x" class="modal-close" aria-label="닫기">✕</button></div>
-          <div class="modal-body">
-            <p class="text-xs text-muted mb-3">오늘 설교에서 가장 마음에 남은 키워드 하나를 선택하세요!</p>
-            <div class="grid-2">
-              ${keywords.map(k => `<button type="button" data-tp="${k}" class="btn btn-indigo-soft">${k}</button>`).join('')}
-            </div>
-          </div>
-          <div class="modal-foot"><button type="button" id="tp-close" class="btn btn-soft">닫기</button></div>
-        </div></div>
-      `;
-      document.getElementById('tp-x').onclick = closeModal;
-      document.getElementById('tp-close').onclick = closeModal;
-      document.querySelectorAll('[data-tp]').forEach(b => {
-        b.onclick = () => {
+      function openUserModal(userId, defaultRole) {
+        const u = userId ? Logic.getUser(userId) : null;
+        const role = u ? u.role : (defaultRole || 'student');
+        openModal({
+          title: u ? '멤버 정보 수정' : (role === 'teacher' ? '담당선생님 추가' : '학생 멤버 추가'),
+          body:
+            '<form id="user-form" data-action="submit-user" data-id="' + escapeHtml(userId || '') + '" data-val="' + role + '" class="stack">' +
+              '<div class="grid-2">' +
+                '<input name="name" class="input" value="' + escapeHtml(u ? u.name : '') + '" placeholder="이름 (필수)" />' +
+                '<input id="uf-phone" name="phone" class="input" value="' + escapeHtml(u ? u.phone : '010-') + '" placeholder="전화번호" data-action="auto-student-pw" />' +
+              '</div>' +
+              (role === 'student'
+                ? ('<div class="grid-2">' +
+                    '<select name="groupId" class="select">' +
+                      '<option value="">반 선택</option>' +
+                      Store.state.groups.map(function (g) { return '<option value="' + g.id + '"' + (u && u.groupId === g.id ? ' selected' : '') + '>' + escapeHtml(g.name) + '</option>'; }).join('') +
+                    '</select>' +
+                    '<input name="grade" class="input" value="' + escapeHtml(u ? u.grade : '중1') + '" placeholder="학년 (예: 중1)" />' +
+                  '</div>' +
+                  '<div class="grid-2">' +
+                    '<select name="gender" class="select">' +
+                      '<option value="남"' + (u && u.gender === '남' ? ' selected' : '') + '>남</option>' +
+                      '<option value="여"' + (u && u.gender === '여' ? ' selected' : '') + '>여</option>' +
+                    '</select>' +
+                    '<input id="uf-birth" name="birthday" maxlength="4" class="input" value="' + escapeHtml(u ? u.birthday : '') + '" placeholder="생일 4자리 (MMDD)" data-action="auto-student-pw" />' +
+                  '</div>')
+                : '') +
+              '<div>' +
+                '<label class="text-xs text-muted">비밀번호 (학생: 생일4+전화뒤4 자동계산, 직접 수정 가능)</label>' +
+                '<input id="uf-pw" name="password" class="input font-mono mt-2" value="' + escapeHtml(u ? u.password : (role === 'teacher' ? '1111' : '')) + '" placeholder="비밀번호" />' +
+              '</div>' +
+            '</form>',
+          foot:
+            '<button type="button" class="btn btn-soft" data-action="close-modal">취소</button>' +
+            '<button type="submit" form="user-form" class="btn btn-primary">저장</button>'
+        });
+      }
+
+      function openPasswordModal(userId) {
+        const u = Logic.getUser(userId);
+        if (!u) return;
+        openModal({
+          title: '🔐 ' + escapeHtml(u.name) + ' 비밀번호 수정',
+          body:
+            '<form id="pw-form" data-action="submit-pw-edit" data-id="' + u.id + '">' +
+              '<label class="text-xs text-muted">새 비밀번호</label>' +
+              '<input name="password" class="input font-mono mt-2" value="' + escapeHtml(u.password) + '" />' +
+            '</form>',
+          foot:
+            '<button type="button" class="btn btn-soft" data-action="close-modal">취소</button>' +
+            '<button type="submit" form="pw-form" class="btn btn-primary">저장</button>'
+        });
+      }
+
+      /* 이벤트 게임 모달들 */
+      let nameQuizSession = null;
+      function startNameQuiz() {
+        const pool = Store.state.users.filter(function (u) { return u.role === 'student'; }).sort(function () { return Math.random() - 0.5; }).slice(0, 5);
+        if (pool.length < 2) return showToast('학생이 2명 이상 필요합니다.', 'info');
+        nameQuizSession = { idx: 0, ok: 0, pool: pool };
+        renderNameQuizStep();
+      }
+
+      function renderNameQuizStep() {
+        const pool = nameQuizSession.pool;
+        if (nameQuizSession.idx >= pool.length) {
+          const user = Logic.getCurrentUser();
+          const reward = Store.state.settings.activeEventReward;
+          const refId = 'ev_' + Store.state.settings.activeEventCycle + '_namequiz';
+          if (user && user.role === 'student' && !Logic.hasRef(user.id, refId)) {
+            Logic.addLedger({
+              studentId: user.id, amount: reward, category: 'event', refId: refId,
+              title: '[이벤트] 이름·초성 퀴즈 (' + nameQuizSession.ok + '/' + pool.length + ')', approvedBy: '이벤트자동'
+            });
+            showToast('🎉 퀴즈 완료! +' + reward + ' 만나 지급!');
+          } else {
+            showToast('🎉 퀴즈 완료! (' + nameQuizSession.ok + '/' + pool.length + ' 정답)', 'info');
+          }
           closeModal();
-          awardEventOnce(user, `텔레파시 (${b.dataset.tp})`, DataStore.state.settings.activeEventReward);
           renderApp();
-        };
-      });
-    }
+          return;
+        }
+        const target = pool[nameQuizSession.idx];
+        const others = Store.state.users.filter(function (u) { return u.role === 'student' && u.id !== target.id; }).sort(function () { return Math.random() - 0.5; }).slice(0, 3);
+        const opts = [target].concat(others).sort(function () { return Math.random() - 0.5; });
+        const g = Logic.getGroup(target.groupId);
+        openModal({
+          title: '🕵️ 누구일까요? (' + (nameQuizSession.idx + 1) + '/' + pool.length + ')',
+          body:
+            '<div style="background:#0f172a;color:#fff;padding:18px;border-radius:14px;text-align:center;font-weight:800;margin-bottom:14px;">' +
+              escapeHtml(g ? g.name : '청소년부') + ' · 초성 [' + escapeHtml(getInitials(target.name)) + ']' +
+            '</div>' +
+            '<div class="grid-2">' +
+              opts.map(function (o) {
+                return '<button type="button" class="btn btn-soft" data-action="namequiz-pick" data-id="' + o.id + '">' + escapeHtml(o.name) + '</button>';
+              }).join('') +
+            '</div>',
+          foot: '<button type="button" class="btn btn-soft" data-action="close-modal">닫기</button>'
+        });
+      }
 
-    function launchNameQuizEvent(user) {
-      const pool = DataStore.state.users.filter(u => u.role === 'student').sort(() => Math.random() - 0.5).slice(0, 5);
-      if (pool.length < 2) return showToast('학생이 2명 이상 등록되어 있어야 합니다.', 'info');
-      let i = 0, ok = 0;
-      function draw() {
-        if (i >= pool.length) {
+      let oxSession = null;
+      function startOxMini() {
+        oxSession = {
+          idx: 0, ok: 0,
+          qs: [
+            { q: '여호수아 1:9의 핵심 격려는 "강하고 담대하라"이다.', a: 'O' },
+            { q: '2부 공과 말씀퀴즈는 오후 3시에 시작한다.', a: 'X' },
+            { q: '예배시간 충전 퀘스트는 충전 시간에 비례해 만나를 받는다.', a: 'O' }
+          ]
+        };
+        renderOxStep();
+      }
+
+      function renderOxStep() {
+        if (oxSession.idx >= oxSession.qs.length) {
+          const user = Logic.getCurrentUser();
+          const reward = Store.state.settings.activeEventReward;
+          const refId = 'ev_' + Store.state.settings.activeEventCycle + '_oxmini';
+          if (user && user.role === 'student' && !Logic.hasRef(user.id, refId)) {
+            Logic.addLedger({
+              studentId: user.id, amount: reward, category: 'event', refId: refId,
+              title: '[이벤트] TMI OX 미니게임 (' + oxSession.ok + '/3)', approvedBy: '이벤트자동'
+            });
+            showToast('⚡ OX 완료! +' + reward + ' 만나 지급!');
+          } else {
+            showToast('⚡ OX 완료! (' + oxSession.ok + '/3 정답)', 'info');
+          }
           closeModal();
-          awardEventOnce(user, `이름·초성 퀴즈 (${ok}/${pool.length})`, DataStore.state.settings.activeEventReward);
+          renderApp();
+          return;
+        }
+        const item = oxSession.qs[oxSession.idx];
+        openModal({
+          title: '⚡ 설교 TMI OX (' + (oxSession.idx + 1) + '/3)',
+          body:
+            '<p style="font-size:15px;font-weight:800;text-align:center;margin:10px 0 20px;">' + escapeHtml(item.q) + '</p>' +
+            '<div class="grid-2">' +
+              '<button type="button" class="btn btn-primary" style="font-size:24px;padding:18px;" data-action="ox-pick" data-val="O">O</button>' +
+              '<button type="button" class="btn btn-rose" style="font-size:24px;padding:18px;" data-action="ox-pick" data-val="X">X</button>' +
+            '</div>',
+          foot: '<button type="button" class="btn btn-soft" data-action="close-modal">닫기</button>'
+        });
+      }
+
+      function handleQrRoute(qr) {
+        const user = Logic.getCurrentUser();
+        if (!user) {
+          showToast('먼저 로그인해 주세요!', 'info');
+          openLoginModal();
+          return;
+        }
+        if (qr === 'attendance') {
+          if (user.role !== 'student') return showToast('학생 계정으로 QR 출석이 가능합니다.', 'info');
+          const res = Logic.doAttendanceCheckIn(user, '', true);
+          showToast(res.ok ? ('⛪ QR 자동 출석 완료! +' + res.amount + ' 만나!') : res.msg, res.ok ? 'success' : 'info');
+          renderApp();
+        } else if (qr === 'quiz') {
+          if (user.role !== 'student') return showToast('학생 계정으로 퀴즈 참여가 가능합니다.', 'info');
+          openQuizModal(user);
+        } else if (qr === 'charge') {
+          if (user.role !== 'student') return showToast('학생 계정으로 충전이 가능합니다.', 'info');
+          openChargeModal(user);
+        } else if (qr === 'event') {
+          ui.tab = 'event';
+          renderApp();
+        }
+      }
+
+      /* =======================================================================
+         7. 단일 문서 레벨 이벤트 위임 (인라인 onclick 문자열 오류 원천 차단)
+         ======================================================================= */
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && document.getElementById('modal-root').innerHTML.trim()) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      });
+
+      document.addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.getAttribute('data-action');
+        const id = btn.getAttribute('data-id') || '';
+        const val = btn.getAttribute('data-val') || '';
+        const user = Logic.getCurrentUser();
+
+        if (action === 'close-modal') { closeModal(); renderApp(); return; }
+        if (action === 'go-tab') { ui.tab = id; renderApp(); return; }
+        if (action === 'open-login') { openLoginModal(); return; }
+        if (action === 'open-qr-sim') { openQrSimModal(); return; }
+        if (action === 'sim-qr') { closeModal(); handleQrRoute(val); return; }
+        if (action === 'logout') { Store.state.currentUserId = null; Store.save(); ui.tab = 'quests'; showToast('로그아웃 되었습니다.', 'info'); renderApp(); return; }
+
+        if (action === 'toggle-quick-acc') {
+          const box = document.getElementById('quick-acc-box');
+          if (box) box.style.display = box.style.display === 'none' ? 'grid' : 'none';
+          return;
+        }
+        if (action === 'quick-fill-login') {
+          const u = Logic.getUser(id);
+          if (u) {
+            const sel = document.getElementById('login-user-id');
+            const pw = document.getElementById('login-pw');
+            if (sel) sel.value = u.id;
+            if (pw) pw.value = u.password;
+          }
+          return;
+        }
+
+        // 퀘스트 액션
+        if (action === 'quest-attendance') {
+          if (!user || user.role !== 'student') return openLoginModal();
+          openAttendanceModal(user); return;
+        }
+        if (action === 'quest-charge') {
+          if (!user || user.role !== 'student') return openLoginModal();
+          openChargeModal(user); return;
+        }
+        if (action === 'charge-start') {
+          if (!user) return;
+          Logic.startCharge(user.id);
+          showToast('🔌 예배시간 충전이 시작되었습니다!');
+          openChargeModal(user); return;
+        }
+        if (action === 'charge-ff') {
+          if (!user) return;
+          Logic.fastForwardCharge(user.id, 10);
+          showModalError('');
+          const live = Logic.getChargeStatus(user.id);
+          if (live) {
+            const tEl = document.getElementById('charge-timer-text');
+            const mEl = document.getElementById('charge-manna-text');
+            if (tEl) tEl.textContent = String(Math.floor(live.elapsedSec / 3600)).padStart(2,'0') + ':' + String(Math.floor((live.elapsedSec % 3600) / 60)).padStart(2,'0') + ':' + String(live.elapsedSec % 60).padStart(2,'0');
+            if (mEl) mEl.textContent = '예상 만나: +' + live.expectedManna + ' 만나';
+          }
+          return;
+        }
+        if (action === 'charge-cancel') {
+          if (!user) return;
+          Logic.clearCharge(user.id);
+          closeModal(); showToast('충전이 취소되었습니다.', 'info'); renderApp(); return;
+        }
+        if (action === 'charge-submit') {
+          if (!user) return;
+          const live = Logic.getChargeStatus(user.id);
+          const cfg = Store.state.settings.chargeConfig;
+          if (!live || live.elapsedMin < cfg.minMinutes) {
+            return showModalError('최소 ' + cfg.minMinutes + '분 이상 충전해야 신청할 수 있습니다. (현재 ' + (live ? live.elapsedMin : 0) + '분)');
+          }
+          Logic.clearCharge(user.id);
+          Logic.submitRequest(user, 'charge', '예배시간 충전', live.expectedManna, live.elapsedMin + '분 집중 충전');
+          closeModal(); showToast('🔔 충전 기록(+' + live.expectedManna + ' 만나) 승인 요청 완료!'); renderApp(); return;
+        }
+        if (action === 'quest-quiz') {
+          if (!user || user.role !== 'student') return openLoginModal();
+          openQuizModal(user); return;
+        }
+        if (action === 'quiz-answer') {
+          const item = quizSession.qs[quizSession.idx];
+          if (Number(val) === item.answer) { quizSession.correct++; showToast('⭕ 정답입니다!'); }
+          else showToast('❌ 아쉽네요!', 'error');
+          quizSession.idx++; renderQuizStep(); return;
+        }
+        if (action === 'quest-memory') {
+          if (!user || user.role !== 'student') return openLoginModal();
+          openMemoryModal(user); return;
+        }
+        if (action === 'memory-hint') {
+          const box = document.getElementById('mem-hint-box');
+          if (box) {
+            box.style.display = 'block';
+            if (memoryHintTimerId) clearTimeout(memoryHintTimerId);
+            memoryHintTimerId = setTimeout(function () { box.style.display = 'none'; }, 3000);
+          }
+          return;
+        }
+        if (action === 'quest-req') {
+          if (!user || user.role !== 'student') return openLoginModal();
+          const map = {
+            guide: { t: '안내 섬김', r: Store.state.settings.rewards.guide },
+            bible: { t: '성경읽기', r: Store.state.settings.rewards.bible },
+            prayer: { t: '대표기도', r: Store.state.settings.rewards.prayer },
+            saturday: { t: '토요모임출석', r: Store.state.settings.rewards.saturday },
+            praise: { t: '찬양섬김', r: Store.state.settings.rewards.praise }
+          };
+          const q = map[id];
+          if (q) openRequestModal(id, q.t, q.r);
+          return;
+        }
+        if (action === 'quest-extra-req') {
+          if (!user || user.role !== 'student') return openLoginModal();
+          const eq = Store.state.settings.extraQuests.find(function (x) { return x.id === id; });
+          if (eq) openRequestModal(eq.id, eq.title, eq.reward);
+          return;
+        }
+
+        // 이벤트 액션
+        if (action === 'event-bingo-cell') {
+          if (!user || user.role !== 'student') return openLoginModal();
+          openModal({
+            title: '🎯 만난 친구 이름 적기',
+            body:
+              '<form id="bingo-form" data-action="submit-bingo-cell" data-id="' + id + '">' +
+                '<input name="friendName" class="input" placeholder="친구 이름 입력" />' +
+              '</form>',
+            foot:
+              '<button type="button" class="btn btn-soft" data-action="close-modal">취소</button>' +
+              '<button type="submit" form="bingo-form" class="btn btn-emerald">도장 찍기 (+5 만나)</button>'
+          });
+          return;
+        }
+        if (action === 'event-start-namequiz') { startNameQuiz(); return; }
+        if (action === 'namequiz-pick') {
+          const target = nameQuizSession.pool[nameQuizSession.idx];
+          if (id === target.id) { nameQuizSession.ok++; showToast('⭕ 정답!'); }
+          else showToast('❌ 아쉽네요! 정답은 ' + target.name, 'error');
+          nameQuizSession.idx++; renderNameQuizStep(); return;
+        }
+        if (action === 'event-start-oxmini') { startOxMini(); return; }
+        if (action === 'ox-pick') {
+          const item = oxSession.qs[oxSession.idx];
+          if (val === item.a) { oxSession.ok++; showToast('⭕ 정답!'); }
+          else showToast('❌ 틀렸습니다!', 'error');
+          oxSession.idx++; renderOxStep(); return;
+        }
+
+        // 설정 서브탭 & 관리 액션
+        if (action === 'set-admin-tab') { ui.adminTab = id; renderApp(); return; }
+        if (action === 'set-teacher-tab') { ui.teacherTab = id; renderApp(); return; }
+        if (action === 'req-approve') {
+          if (user && Logic.processRequest(id, true, user)) { showToast('✅ 승인 완료! 만나가 지급되었습니다.'); renderApp(); }
+          return;
+        }
+        if (action === 'req-reject') {
+          if (user && Logic.processRequest(id, false, user)) { showToast('요청을 반려했습니다.', 'info'); renderApp(); }
+          return;
+        }
+        if (action === 'set-att-status') {
+          const rec = Logic.getAttendanceRecord(ui.attDate, id);
+          Logic.setAttendanceRecord(ui.attDate, id, val, rec.memo);
+          showToast(val + ' 처리되었습니다.'); renderApp(); return;
+        }
+        if (action === 'open-group-modal') { openGroupModal(id); return; }
+        if (action === 'open-user-modal') { openUserModal(id, val); return; }
+        if (action === 'delete-user') {
+          const target = Logic.getUser(id);
+          if (!target) return;
+          openModal({
+            title: '멤버 삭제 확인',
+            body: '<p class="text-sm"><strong>' + escapeHtml(target.name) + '</strong> 멤버를 삭제하시겠습니까?</p>',
+            foot:
+              '<button type="button" class="btn btn-soft" data-action="close-modal">취소</button>' +
+              '<button type="button" class="btn btn-rose" data-action="confirm-delete-user" data-id="' + id + '">삭제</button>'
+          });
+          return;
+        }
+        if (action === 'confirm-delete-user') {
+          Store.state.users = Store.state.users.filter(function (u) { return u.id !== id; });
+          Store.save(); closeModal(); showToast('삭제되었습니다.', 'info'); renderApp(); return;
+        }
+        if (action === 'toggle-show-pws') { ui.showAllPasswords = !ui.showAllPasswords; renderApp(); return; }
+        if (action === 'open-pw-modal') { openPasswordModal(id); return; }
+        if (action === 'open-qr-projector') {
+          openModal({
+            title: id || 'QR 코드',
+            body: '<div style="text-align:center;">' + renderQrBlock(val, 220) + '<div class="text-xs text-muted mt-3" style="word-break:break-all;">' + escapeHtml(val) + '</div></div>',
+            foot: '<button type="button" class="btn btn-dark" data-action="close-modal">닫기</button>'
+          });
+          return;
+        }
+        if (action === 'export-csv') { Logic.exportCSV(); showToast('📊 CSV 파일이 다운로드되었습니다!'); return; }
+        if (action === 'open-backup-modal') {
+          openModal({
+            title: '💾 JSON 데이터 백업 / 복원',
+            body:
+              '<form id="backup-form" data-action="submit-restore" class="stack">' +
+                '<p class="text-xs text-muted">아래 JSON 텍스트를 복사해 보관하거나, 백업된 JSON을 붙여넣어 복원할 수 있습니다.</p>' +
+                '<textarea name="json" class="textarea font-mono" rows="6">' + escapeHtml(JSON.stringify(Store.state)) + '</textarea>' +
+              '</form>',
+            foot:
+              '<button type="button" class="btn btn-soft" data-action="close-modal">닫기</button>' +
+              '<button type="submit" form="backup-form" class="btn btn-primary">복원 적용</button>'
+          });
+          return;
+        }
+      });
+
+      document.addEventListener('change', function (e) {
+        const el = e.target.closest('[data-action]');
+        if (!el) return;
+        if (el.getAttribute('data-action') === 'change-att-date') {
+          ui.attDate = el.value || todayStr();
+          renderApp();
+        }
+      });
+
+      document.addEventListener('input', function (e) {
+        const el = e.target.closest('[data-action]');
+        if (!el) return;
+        const action = el.getAttribute('data-action');
+        if (action === 'memory-typing') {
+          showModalError('');
+          const acc = calcVerseAccuracy(Store.state.settings.memoryVerse.text, el.value);
+          const lbl = document.getElementById('mem-acc');
+          if (lbl) lbl.textContent = '정확도 ' + acc + '%';
+        } else if (action === 'auto-student-pw') {
+          const b = document.getElementById('uf-birth');
+          const p = document.getElementById('uf-phone');
+          const pw = document.getElementById('uf-pw');
+          if (b && p && pw) pw.value = calcStudentPassword(b.value, p.value);
+        }
+      });
+
+      document.addEventListener('submit', function (e) {
+        const form = e.target.closest('form[data-action]');
+        if (!form) return;
+        e.preventDefault();
+        const action = form.getAttribute('data-action');
+        const id = form.getAttribute('data-id') || '';
+        const val = form.getAttribute('data-val') || '';
+        const fd = new FormData(form);
+        const user = Logic.getCurrentUser();
+
+        if (action === 'submit-login') {
+          const uid = fd.get('userId');
+          const pw = String(fd.get('password') || '').trim();
+          const u = Logic.getUser(uid);
+          if (!u || u.password !== pw) return showModalError('비밀번호가 일치하지 않습니다.');
+          Store.state.currentUserId = u.id;
+          Store.save();
+          closeModal();
+          showToast(u.name + '님 환영합니다! 🙌');
+          renderApp();
+          return;
+        }
+        if (action === 'submit-attendance') {
+          const res = Logic.doAttendanceCheckIn(user, fd.get('code'), false);
+          if (!res.ok) return showModalError(res.msg);
+          closeModal(); showToast('⛪ 출석 완료! +' + res.amount + ' 만나 적립!'); renderApp(); return;
+        }
+        if (action === 'submit-quest-req') {
+          Logic.submitRequest(user, id, val, fd.get('reward'), String(fd.get('detail') || '').trim());
+          closeModal(); showToast('🔔 [' + val + '] 승인 요청을 보냈습니다!'); renderApp(); return;
+        }
+        if (action === 'submit-memory') {
+          const acc = calcVerseAccuracy(Store.state.settings.memoryVerse.text, fd.get('text'));
+          if (acc < 85) return showModalError('현재 정확도 ' + acc + '%입니다. 85% 이상 입력해 주세요!');
+          const refId = 'mem_' + Store.state.settings.sundayDate;
+          if (!Logic.hasRef(user.id, refId)) {
+            const reward = Store.state.settings.rewards.memory;
+            Logic.addLedger({
+              studentId: user.id, amount: reward, category: 'quest', refId: refId,
+              title: Store.state.settings.memoryVerse.ref + ' 암송 통과 (' + acc + '%)', approvedBy: '자동채점'
+            });
+            showToast('🎉 암송 통과 (' + acc + '%)! +' + reward + ' 만나 지급!');
+          } else {
+            showToast('정확도 ' + acc + '%! (이미 이번 주 암송 만나를 받았습니다)', 'info');
+          }
+          closeModal(); renderApp(); return;
+        }
+        if (action === 'submit-bingo-cell') {
+          const friendName = String(fd.get('friendName') || '').trim();
+          if (!friendName) return showModalError('친구 이름을 입력해 주세요!');
+          const cycle = Store.state.settings.activeEventCycle;
+          if (!Store.state.eventData.bingo[cycle]) Store.state.eventData.bingo[cycle] = {};
+          if (!Store.state.eventData.bingo[cycle][user.id]) Store.state.eventData.bingo[cycle][user.id] = {};
+          const already = !!Store.state.eventData.bingo[cycle][user.id][id];
+          Store.state.eventData.bingo[cycle][user.id][id] = friendName;
+          if (!already) {
+            Logic.addLedger({
+              studentId: user.id, amount: 5, category: 'event', refId: 'bingo_' + cycle + '_' + id,
+              title: '[이벤트] 이름 빙고 (' + friendName + ')', approvedBy: '이벤트자동'
+            });
+          } else {
+            Store.save();
+          }
+          closeModal(); showToast('✅ 빙고 도장 완료!' + (already ? '' : ' +5 만나!')); renderApp(); return;
+        }
+        if (action === 'event-rolling-submit') {
+          if (!user) return openLoginModal();
+          const msg = String(fd.get('msg') || '').trim();
+          if (!msg) return showToast('메시지를 입력해 주세요.', 'error');
+          Store.state.eventData.rolling.unshift({ id: 'RP_' + Date.now(), authorName: user.name, text: msg, createdAt: todayStr() });
+          const refId = 'ev_' + Store.state.settings.activeEventCycle + '_rolling';
+          if (user.role === 'student' && !Logic.hasRef(user.id, refId)) {
+            Logic.addLedger({
+              studentId: user.id, amount: Store.state.settings.activeEventReward, category: 'event', refId: refId,
+              title: '[이벤트] 환영 롤링페이퍼 작성', approvedBy: '이벤트자동'
+            });
+            showToast('💌 작성 완료! +' + Store.state.settings.activeEventReward + ' 만나 지급!');
+          } else {
+            Store.save(); showToast('💌 환영 메시지가 등록되었습니다!');
+          }
           renderApp(); return;
         }
-        const t = pool[i];
-        const others = DataStore.state.users.filter(u => u.role === 'student' && u.id !== t.id).sort(() => Math.random() - 0.5).slice(0, 3);
-        const opts = [t, ...others].sort(() => Math.random() - 0.5);
-        document.getElementById('modal-root').innerHTML = `
-          <div class="modal-overlay"><div class="modal-box">
-            <div class="modal-head"><h3 class="modal-title">누구일까요? (${i+1}/${pool.length})</h3><button type="button" id="nq-x" class="modal-close" aria-label="닫기">✕</button></div>
-            <div class="modal-body">
-              <div style="background:#0f172a;color:#fff;padding:18px;border-radius:14px;text-align:center;font-weight:800;margin-bottom:14px;">
-                ${AppLogic.getGroup(t.groupId)?.name || '청소년부'} · 초성 [${getInitials(t.name)}]
-              </div>
-              <div class="grid-2">${opts.map(o => `<button type="button" data-nqo="${o.id}" class="btn btn-soft">${o.name}</button>`).join('')}</div>
-            </div>
-            <div class="modal-foot"><button type="button" id="nq-close" class="btn btn-soft">닫기</button></div>
-          </div></div>
-        `;
-        document.getElementById('nq-x').onclick = closeModal;
-        document.getElementById('nq-close').onclick = closeModal;
-        document.querySelectorAll('[data-nqo]').forEach(b => {
-          b.onclick = () => { if (b.dataset.nqo === t.id) { ok++; showToast('⭕ 정답!'); } else showToast('❌ 아쉬워요!', 'error'); i++; draw(); };
-        });
-      }
-      draw();
-    }
-<!-- ... existing code ... -->
-    function bindMainEvents(user) {
-      document.getElementById('go-home').onclick = () => { ui.tab = 'quests'; renderApp(); };
-      const qrSimBtn = document.getElementById('hdr-qr-sim');
-      if (qrSimBtn) qrSimBtn.onclick = () => openQrSimulatorModal(user);
-      document.querySelectorAll('[data-nav]').forEach(b => {
-<!-- ... existing code ... -->
-          if (myCells[idx]) return showToast(`이미 [${myCells[idx]}] 친구로 완료했습니다!`, 'info');
-          document.getElementById('modal-root').innerHTML = `
-            <div class="modal-overlay"><div class="modal-box" style="max-width:360px;">
-              <div class="modal-head"><h3 class="modal-title">🎯 친구 이름 적기</h3><button type="button" id="bg-x" class="modal-close" aria-label="닫기">✕</button></div>
-              <form id="bg-form" class="modal-body">
-                <div id="bg-err" class="form-err"></div>
-                <input id="bg-name" class="input" placeholder="만난 친구 이름 입력" />
-              </form>
-              <div class="modal-foot">
-                <button type="button" id="bg-close" class="btn btn-soft">취소</button>
-                <button type="submit" form="bg-form" id="bg-ok" class="btn btn-emerald">도장 찍기 (+5 만나)</button>
-              </div>
-            </div></div>
-          `;
-          document.getElementById('bg-x').onclick = closeModal;
-          document.getElementById('bg-close').onclick = closeModal;
-          document.getElementById('bg-form').onsubmit = e => {
-            e.preventDefault();
-            const nm = document.getElementById('bg-name').value.trim();
-            if (!nm) return showModalError('bg-err', '친구 이름을 입력해 주세요!');
-            myCells[idx] = nm;
-            AppLogic.addLedger({
-              studentId: user.id, amount: 5, category: 'event', refId: `bingo_${cycleId}_${idx}`,
-              title: `[이벤트] 이름 빙고 (${nm})`, approvedByName: '이벤트자동', approvedByRole: 'system'
-            });
-            closeModal(); showToast('✅ 빙고 도장 완료! +5 만나 지급!'); renderApp();
+        if (action === 'self-pw-save') {
+          const newPw = String(fd.get('newPw') || '').trim();
+          if (!newPw) return showToast('새 비밀번호를 입력해 주세요.', 'error');
+          user.password = newPw; Store.save(); showToast('비밀번호가 변경되었습니다.'); renderApp(); return;
+        }
+        if (action === 'director-grant') {
+          const sid = fd.get('studentId');
+          const amt = Number(fd.get('amount') || 0);
+          const reason = String(fd.get('reason') || '').trim() || '부장 특별 지급';
+          if (!amt) return showToast('수량을 입력해 주세요.', 'error');
+          Logic.addLedger({ studentId: sid, amount: amt, category: 'manual', title: reason, approvedBy: user.name });
+          showToast('만나가 반영되었습니다.'); renderApp(); return;
+        }
+        if (action === 'save-att-memo') {
+          const rec = Logic.getAttendanceRecord(ui.attDate, id);
+          Logic.setAttendanceRecord(ui.attDate, id, rec.status || '결석', String(fd.get('memo') || '').trim());
+          showToast('메모가 저장되었습니다.'); renderApp(); return;
+        }
+        if (action === 'submit-group') {
+          const name = String(fd.get('name') || '').trim();
+          const teacherId = String(fd.get('teacherId') || '');
+          if (!name) return showModalError('반 이름을 입력해 주세요.');
+          if (id) {
+            const g = Logic.getGroup(id);
+            if (g) { g.name = name; g.teacherId = teacherId; }
+          } else {
+            Store.state.groups.push({ id: 'G_' + Date.now(), name: name, teacherId: teacherId });
+          }
+          Store.save(); closeModal(); showToast('반 정보가 저장되었습니다.'); renderApp(); return;
+        }
+        if (action === 'submit-user') {
+          const name = String(fd.get('name') || '').trim();
+          if (!name) return showModalError('이름을 입력해 주세요.');
+          const payload = {
+            name: name,
+            phone: String(fd.get('phone') || '').trim(),
+            password: String(fd.get('password') || '').trim() || '1234',
+            role: val,
+            groupId: val === 'student' ? String(fd.get('groupId') || '') : '',
+            grade: val === 'student' ? String(fd.get('grade') || '중1').trim() : '교사',
+            gender: val === 'student' ? String(fd.get('gender') || '남') : '',
+            birthday: val === 'student' ? String(fd.get('birthday') || '').trim() : ''
           };
-        };
+          if (id) {
+            const ex = Logic.getUser(id);
+            if (ex) Object.assign(ex, payload);
+          } else {
+            Store.state.users.push(Object.assign({ id: (val === 'teacher' ? 'T_' : 'S_') + Date.now() }, payload));
+          }
+          Store.save(); closeModal(); showToast('저장되었습니다!'); renderApp(); return;
+        }
+        if (action === 'submit-pw-edit') {
+          const pw = String(fd.get('password') || '').trim();
+          if (!pw) return showModalError('비밀번호를 입력해 주세요.');
+          const u = Logic.getUser(id);
+          if (u) { u.password = pw; Store.save(); }
+          closeModal(); showToast('비밀번호가 수정되었습니다.'); renderApp(); return;
+        }
+        if (action === 'save-event-ops') {
+          Store.state.settings.activeEventId = fd.get('activeEventId');
+          Store.state.settings.activeEventCycle = String(fd.get('activeEventCycle') || todayStr()).trim();
+          Store.state.settings.activeEventReward = Number(fd.get('activeEventReward') || 30);
+          Store.save(); showToast('금주 이벤트가 교체되었습니다! (기존 만나 보존)'); renderApp(); return;
+        }
+        if (action === 'save-general-ops') {
+          const s = Store.state.settings;
+          s.sundayDate = fd.get('sundayDate') || todayStr();
+          s.attendanceCode = String(fd.get('attendanceCode') || '1220').trim();
+          s.quizTimeLimitOn = !!fd.get('quizTimeLimitOn');
+          s.chargeConfig.ratePerMinute = Number(fd.get('ratePerMinute') || 1);
+          s.chargeConfig.minMinutes = Number(fd.get('minMinutes') || 5);
+          s.chargeConfig.maxManna = Number(fd.get('maxManna') || 60);
+          s.memoryVerse.ref = String(fd.get('verseRef') || '').trim();
+          s.memoryVerse.text = String(fd.get('verseText') || '').trim();
+          Store.save(); showToast('운영 설정이 저장되었습니다.'); renderApp(); return;
+        }
+        if (action === 'submit-restore') {
+          try {
+            const parsed = JSON.parse(String(fd.get('json') || ''));
+            Store.state = normalizeState(parsed);
+            Store.save(); closeModal(); showToast('데이터가 복원되었습니다!'); renderApp();
+          } catch (err) {
+            showModalError('올바른 JSON 형식이 아닙니다.');
+          }
+          return;
+        }
       });
-<!-- ... existing code ... -->
-      document.querySelectorAll('[data-proj-u]').forEach(b => {
-        b.onclick = () => {
-          document.getElementById('modal-root').innerHTML = `
-            <div class="modal-overlay" style="background:rgba(15,23,42,0.92);">
-              <div class="modal-box" style="text-align:center;">
-                <div class="modal-head">
-                  <h3 class="modal-title">${b.dataset.projT}</h3>
-                  <button type="button" id="pj-x" class="modal-close" aria-label="닫기">✕</button>
-                </div>
-                <div class="modal-body">
-                  ${qrImgHtml(b.dataset.projU, 240)}
-                </div>
-                <div class="modal-foot">
-                  <button type="button" id="pj-close" class="btn btn-dark">닫기</button>
-                </div>
-              </div>
-            </div>
-          `;
-          document.getElementById('pj-x').onclick = closeModal;
-          document.getElementById('pj-close').onclick = closeModal;
-        };
-      });
-<!-- ... existing code ... -->
-    /* =========================================================================
-       14. 앱 부트스트랩 (Escape 키로 팝업이 실수로 닫히는 현상 차단)
-       ========================================================================= */
-    document.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && document.getElementById('modal-root').innerHTML.trim()) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    });
 
-    window.onload = async function () {
-<!-- ... existing code ... -->
+      /* =======================================================================
+         8. 앱 시작
+         ======================================================================= */
+      window.addEventListener('DOMContentLoaded', function () {
+        try {
+          Store.load();
+          renderApp();
+          const params = new URLSearchParams(window.location.search);
+          const qr = params.get('qr');
+          if (qr) handleQrRoute(qr);
+        } catch (e) {
+          showFatalRecovery(e && e.message ? e.message : String(e));
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
