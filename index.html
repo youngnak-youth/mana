@@ -637,7 +637,8 @@
               quizPerQ: 10,
               memory: 40,
               saturday: 40,
-              praise: 40
+              praise: 40,
+              bingoPerCell: 5
             },
             chargeConfig: {
               ratePerMinute: 1,
@@ -1214,9 +1215,10 @@
           ];
           const myMap = (user && Store.state.eventData.bingo[cycle] && Store.state.eventData.bingo[cycle][user.id]) || {};
           const doneCnt = Object.keys(myMap).length;
+          const cellManna = Number(s.rewards.bingoPerCell || 5);
           body =
             '<div class="flex-between mb-2">' +
-              '<span class="text-xs text-muted">칸을 눌러 만난 친구 이름을 적으면 칸당 +5 만나!</span>' +
+              '<span class="text-xs text-muted">칸을 눌러 만난 친구 이름을 적으면 칸당 +' + cellManna + ' 만나!</span>' +
               '<span class="badge b-emerald">' + doneCnt + ' / 9 완료</span>' +
             '</div>' +
             '<div class="bingo-3x3">' +
@@ -1399,6 +1401,7 @@
         const allPending = Logic.getPendingRequestsForUser(user).length;
         let adminBody = '';
         if (ui.adminTab === 'approvals') adminBody = renderApprovalsSection(user, true);
+        else if (ui.adminTab === 'manna') adminBody = renderMannaConfigSection();
         else if (ui.adminTab === 'members') adminBody = renderMembersCrudSection();
         else if (ui.adminTab === 'attendance') adminBody = renderAttendanceSection(user, true);
         else if (ui.adminTab === 'passwords') adminBody = renderAllPasswordsSection();
@@ -1407,6 +1410,7 @@
         return (
           '<div class="subtabs">' +
             '<button type="button" class="subtab-btn' + (ui.adminTab === 'approvals' ? ' active' : '') + '" data-action="set-admin-tab" data-id="approvals">🔔 승인함 (' + allPending + ')</button>' +
+            '<button type="button" class="subtab-btn' + (ui.adminTab === 'manna' ? ' active' : '') + '" data-action="set-admin-tab" data-id="manna">💰 만나 금액</button>' +
             '<button type="button" class="subtab-btn' + (ui.adminTab === 'members' ? ' active' : '') + '" data-action="set-admin-tab" data-id="members">👥 멤버·반·교사</button>' +
             '<button type="button" class="subtab-btn' + (ui.adminTab === 'attendance' ? ' active' : '') + '" data-action="set-admin-tab" data-id="attendance">📋 전체 출석부</button>' +
             '<button type="button" class="subtab-btn' + (ui.adminTab === 'passwords' ? ' active' : '') + '" data-action="set-admin-tab" data-id="passwords">🔐 전체 비번</button>' +
@@ -1601,6 +1605,90 @@
                       '<div class="text-xs font-mono text-muted mt-2">PW: ' + (ui.showAllPasswords ? escapeHtml(u.password) : '••••••••') + '</div>' +
                     '</div>' +
                     '<button type="button" class="btn btn-xs btn-primary-soft" data-action="open-pw-modal" data-id="' + u.id + '">수정</button>' +
+                  '</div>'
+                );
+              }).join('') +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderMannaConfigSection() {
+        const s = Store.state.settings;
+        const r = s.rewards;
+        const c = s.chargeConfig;
+        const students = Store.state.users.filter(function (u) { return u.role === 'student'; });
+
+        return (
+          '<div class="card">' +
+            '<div class="section-title"><span>💰 9대 핵심 퀘스트 · 이벤트 만나 금액</span><span class="badge b-rose">부장 전용</span></div>' +
+            '<form data-action="save-core-rewards" class="stack">' +
+              '<div class="grid-2">' +
+                '<div><label class="text-xs text-muted">1. 출석 (QR)</label><input name="attendance" type="number" min="0" class="input" value="' + Number(r.attendance || 0) + '" /></div>' +
+                '<div><label class="text-xs text-muted">2. 안내 섬김</label><input name="guide" type="number" min="0" class="input" value="' + Number(r.guide || 0) + '" /></div>' +
+                '<div><label class="text-xs text-muted">4. 성경읽기</label><input name="bible" type="number" min="0" class="input" value="' + Number(r.bible || 0) + '" /></div>' +
+                '<div><label class="text-xs text-muted">5. 대표기도</label><input name="prayer" type="number" min="0" class="input" value="' + Number(r.prayer || 0) + '" /></div>' +
+                '<div><label class="text-xs text-muted">6. 말씀퀴즈 (문제당)</label><input name="quizPerQ" type="number" min="0" class="input" value="' + Number(r.quizPerQ || 0) + '" /></div>' +
+                '<div><label class="text-xs text-muted">7. 암송 입력</label><input name="memory" type="number" min="0" class="input" value="' + Number(r.memory || 0) + '" /></div>' +
+                '<div><label class="text-xs text-muted">8. 토요모임출석</label><input name="saturday" type="number" min="0" class="input" value="' + Number(r.saturday || 0) + '" /></div>' +
+                '<div><label class="text-xs text-muted">9. 찬양섬김</label><input name="praise" type="number" min="0" class="input" value="' + Number(r.praise || 0) + '" /></div>' +
+              '</div>' +
+              '<div class="row-card">' +
+                '<div class="text-xs" style="font-weight:800;margin-bottom:8px;">🔋 3. 예배시간 충전 비례 단가</div>' +
+                '<div class="grid-3">' +
+                  '<div><label class="text-xs text-muted">분당 만나</label><input name="ratePerMinute" type="number" min="0" step="0.5" class="input" value="' + Number(c.ratePerMinute || 1) + '" /></div>' +
+                  '<div><label class="text-xs text-muted">최소(분)</label><input name="minMinutes" type="number" min="0" class="input" value="' + Number(c.minMinutes || 5) + '" /></div>' +
+                  '<div><label class="text-xs text-muted">최대 상한</label><input name="maxManna" type="number" min="0" class="input" value="' + Number(c.maxManna || 60) + '" /></div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="row-card">' +
+                '<div class="text-xs" style="font-weight:800;margin-bottom:8px;">🎉 금주 이벤트 보상 만나</div>' +
+                '<div class="grid-2">' +
+                  '<div><label class="text-xs text-muted">이벤트 완료 보상</label><input name="activeEventReward" type="number" min="0" class="input" value="' + Number(s.activeEventReward || 30) + '" /></div>' +
+                  '<div><label class="text-xs text-muted">이름 빙고 (칸당)</label><input name="bingoPerCell" type="number" min="0" class="input" value="' + Number(r.bingoPerCell || 5) + '" /></div>' +
+                '</div>' +
+              '</div>' +
+              '<button type="submit" class="btn btn-gold btn-block">💾 만나 금액 설정 저장</button>' +
+            '</form>' +
+          '</div>' +
+
+          '<div class="card">' +
+            '<div class="section-title">' +
+              '<span>🌟 추가 특별 퀘스트 만나 관리</span>' +
+              '<button type="button" class="btn btn-xs btn-primary" data-action="open-extra-quest-modal">+ 퀘스트 추가</button>' +
+            '</div>' +
+            (s.extraQuests.length
+              ? '<div class="stack">' + s.extraQuests.map(function (eq) {
+                  return (
+                    '<div class="row-card flex-between">' +
+                      '<div>' +
+                        '<strong>' + escapeHtml(eq.icon || '🌟') + ' ' + escapeHtml(eq.title) + '</strong> <span class="badge b-gold">+' + Number(eq.reward || 0) + ' 만나</span>' +
+                        '<div class="text-xs text-muted mt-2">' + escapeHtml(eq.desc || '') + '</div>' +
+                      '</div>' +
+                      '<div class="flex-wrap">' +
+                        '<button type="button" class="btn btn-xs btn-soft" data-action="open-extra-quest-modal" data-id="' + escapeHtml(eq.id) + '">수정</button>' +
+                        '<button type="button" class="btn btn-xs btn-rose-soft" data-action="delete-extra-quest" data-id="' + escapeHtml(eq.id) + '">삭제</button>' +
+                      '</div>' +
+                    '</div>'
+                  );
+                }).join('') + '</div>'
+              : '<p class="text-xs text-muted">등록된 추가 특별 퀘스트가 없습니다.</p>') +
+          '</div>' +
+
+          '<div class="card">' +
+            '<div class="section-title"><span>🎒 학생별 보유 만나 금액 직접 수정</span></div>' +
+            '<p class="text-xs text-muted mb-2">학생의 누적 만나 금액을 원하는 금액으로 바로 조정합니다. (원장 기록 보존)</p>' +
+            '<div class="stack">' +
+              students.map(function (st) {
+                const g = Logic.getGroup(st.groupId);
+                const total = Logic.getTotalManna(st.id);
+                return (
+                  '<div class="row-card flex-between">' +
+                    '<div>' +
+                      '<strong>' + escapeHtml(st.name) + '</strong> <span class="text-xs text-muted">' + escapeHtml(g ? g.name : '미배정') + ' · ' + escapeHtml(st.grade) + '</span>' +
+                      '<div class="text-xs" style="color:var(--gold-dark);font-weight:800;">현재 보유: ' + total.toLocaleString() + ' 만나</div>' +
+                    '</div>' +
+                    '<button type="button" class="btn btn-xs btn-primary-soft" data-action="open-student-manna-modal" data-id="' + st.id + '">금액 수정</button>' +
                   '</div>'
                 );
               }).join('') +
@@ -1986,6 +2074,54 @@
         });
       }
 
+      function openExtraQuestModal(questId) {
+        const eq = questId
+          ? Store.state.settings.extraQuests.find(function (x) { return x.id === questId; })
+          : null;
+        openModal({
+          title: eq ? '🌟 특별 퀘스트 만나 수정' : '🌟 새 특별 퀘스트 추가',
+          body:
+            '<form id="extra-quest-form" data-action="submit-extra-quest" data-id="' + escapeHtml(questId || '') + '" class="stack">' +
+              '<div class="grid-2">' +
+                '<div><label class="text-xs text-muted">아이콘</label><input name="icon" class="input mt-2" value="' + escapeHtml(eq ? eq.icon : '🌟') + '" placeholder="예: 🔥" /></div>' +
+                '<div><label class="text-xs text-muted">지급 만나 금액</label><input name="reward" type="number" min="0" class="input mt-2" value="' + Number(eq ? eq.reward : 30) + '" /></div>' +
+              '</div>' +
+              '<div><label class="text-xs text-muted">퀘스트 이름 (필수)</label><input name="title" class="input mt-2" value="' + escapeHtml(eq ? eq.title : '') + '" placeholder="예: 수련회 참석" /></div>' +
+              '<div><label class="text-xs text-muted">설명</label><input name="desc" class="input mt-2" value="' + escapeHtml(eq ? eq.desc : '') + '" placeholder="간단한 참여 안내" /></div>' +
+            '</form>',
+          foot:
+            '<button type="button" class="btn btn-soft" data-action="close-modal">취소</button>' +
+            '<button type="submit" form="extra-quest-form" class="btn btn-gold">저장</button>'
+        });
+      }
+
+      function openStudentMannaModal(studentId) {
+        const st = Logic.getUser(studentId);
+        if (!st) return;
+        const curTotal = Logic.getTotalManna(st.id);
+        openModal({
+          title: '💰 ' + escapeHtml(st.name) + ' 보유 만나 수정',
+          body:
+            '<form id="student-manna-form" data-action="submit-student-manna" data-id="' + st.id + '" class="stack">' +
+              '<div class="row-card flex-between">' +
+                '<span class="text-xs text-muted">현재 누적 만나</span>' +
+                '<strong style="color:var(--gold-dark);font-size:16px;">' + curTotal.toLocaleString() + ' 만나</strong>' +
+              '</div>' +
+              '<div>' +
+                '<label class="text-xs text-muted">변경할 최종 누적 만나 금액</label>' +
+                '<input name="targetTotal" type="number" class="input mt-2" value="' + curTotal + '" />' +
+              '</div>' +
+              '<div>' +
+                '<label class="text-xs text-muted">수정 사유 (원장 기록용)</label>' +
+                '<input name="reason" type="text" class="input mt-2" placeholder="예: 부장 만나 금액 정정" />' +
+              '</div>' +
+            '</form>',
+          foot:
+            '<button type="button" class="btn btn-soft" data-action="close-modal">취소</button>' +
+            '<button type="submit" form="student-manna-form" class="btn btn-gold">금액 반영</button>'
+        });
+      }
+
       /* 이벤트 게임 모달들 */
       let nameQuizSession = null;
       function startNameQuiz() {
@@ -2099,9 +2235,10 @@
       function openBingoCellModal(cellIdx) {
         const user = Logic.getCurrentUser();
         const cycle = Store.state.settings.activeEventCycle;
+        const cellManna = Number(Store.state.settings.rewards.bingoPerCell || 5);
         const curName = (Store.state.eventData.bingo[cycle] && Store.state.eventData.bingo[cycle][user.id] && Store.state.eventData.bingo[cycle][user.id][String(cellIdx)]) || '';
         openModal({
-          title: '🎉 빙고 칸 채우기 (+5 만나)',
+          title: '🎉 빙고 칸 채우기 (+' + cellManna + ' 만나)',
           body:
             '<form id="bingo-cell-form" data-action="submit-bingo-cell" data-id="' + escapeHtml(cellIdx) + '">' +
               '<p class="text-xs text-muted mb-3">조건에 맞는 친구(또는 선생님)와 인사하고 이름을 입력하세요.</p>' +
@@ -2481,6 +2618,32 @@
         }
         if (action === 'toggle-show-pws') { ui.showAllPasswords = !ui.showAllPasswords; renderApp(); return; }
         if (action === 'open-pw-modal') { openPasswordModal(id); return; }
+        if (action === 'open-extra-quest-modal') {
+          if (!user || user.role !== 'director') return showToast('부장 권한이 필요합니다.', 'error');
+          openExtraQuestModal(id); return;
+        }
+        if (action === 'delete-extra-quest') {
+          if (!user || user.role !== 'director') return showToast('부장 권한이 필요합니다.', 'error');
+          const eq = Store.state.settings.extraQuests.find(function (x) { return x.id === id; });
+          if (!eq) return;
+          openModal({
+            title: '특별 퀘스트 삭제 확인',
+            body: '<p class="text-sm"><strong>' + escapeHtml(eq.title) + '</strong> 항목을 삭제하시겠습니까?<br/><span class="text-xs text-muted">이미 지급된 학생들의 만나는 그대로 유지됩니다.</span></p>',
+            foot:
+              '<button type="button" class="btn btn-soft" data-action="close-modal">취소</button>' +
+              '<button type="button" class="btn btn-rose" data-action="confirm-delete-extra-quest" data-id="' + escapeHtml(id) + '">삭제</button>'
+          });
+          return;
+        }
+        if (action === 'confirm-delete-extra-quest') {
+          if (!user || user.role !== 'director') return showToast('부장 권한이 필요합니다.', 'error');
+          Store.state.settings.extraQuests = Store.state.settings.extraQuests.filter(function (x) { return x.id !== id; });
+          Store.save(); closeModal(); showToast('특별 퀘스트가 삭제되었습니다.', 'info'); renderApp(); return;
+        }
+        if (action === 'open-student-manna-modal') {
+          if (!user || user.role !== 'director') return showToast('부장 권한이 필요합니다.', 'error');
+          openStudentMannaModal(id); return;
+        }
         if (action === 'open-qr-projector') {
           openModal({
             title: id || 'QR 코드',
@@ -2608,15 +2771,16 @@
           Store.state.eventData.bingo[cycle][user.id][id] = friendName;
           Store.save();
           if (!already && user.role === 'student') {
+            const cellManna = Number(Store.state.settings.rewards.bingoPerCell || 5);
             Logic.addLedger({
               studentId: user.id,
-              amount: 5,
+              amount: cellManna,
               category: 'event',
               refId: 'ev_bingo_' + cycle + '_' + id,
               title: '이름 빙고 칸 달성 (' + friendName + ')',
               approvedBy: '이벤트자동'
             });
-            showToast('✅ 빙고 칸 저장! +5 만나 적립!');
+            showToast('✅ 빙고 칸 저장! +' + cellManna + ' 만나 적립!');
           } else {
             showToast('✅ 빙고 칸이 수정되었습니다.');
           }
@@ -2709,6 +2873,71 @@
           const u = Logic.getUser(id);
           if (u) { u.password = pw; Store.save(); }
           closeModal(); showToast('비밀번호가 수정되었습니다.'); renderApp(); return;
+        }
+        if (action === 'save-core-rewards') {
+          if (!user || user.role !== 'director') return showToast('부장 권한이 필요합니다.', 'error');
+          const s = Store.state.settings;
+          const num = function (key, fallback) {
+            const v = Number(fd.get(key));
+            return isNaN(v) || v < 0 ? fallback : v;
+          };
+          s.rewards.attendance = num('attendance', 20);
+          s.rewards.guide = num('guide', 30);
+          s.rewards.bible = num('bible', 30);
+          s.rewards.prayer = num('prayer', 40);
+          s.rewards.quizPerQ = num('quizPerQ', 10);
+          s.rewards.memory = num('memory', 40);
+          s.rewards.saturday = num('saturday', 40);
+          s.rewards.praise = num('praise', 40);
+          s.rewards.bingoPerCell = num('bingoPerCell', 5);
+          s.chargeConfig.ratePerMinute = num('ratePerMinute', 1);
+          s.chargeConfig.minMinutes = num('minMinutes', 5);
+          s.chargeConfig.maxManna = num('maxManna', 60);
+          s.activeEventReward = num('activeEventReward', 30);
+          Store.save();
+          showToast('💰 모든 퀘스트·이벤트 만나 금액이 저장되었습니다!');
+          renderApp(); return;
+        }
+        if (action === 'submit-extra-quest') {
+          if (!user || user.role !== 'director') return showModalError('부장 권한이 필요합니다.');
+          const title = String(fd.get('title') || '').trim();
+          const icon = String(fd.get('icon') || '🌟').trim() || '🌟';
+          const desc = String(fd.get('desc') || '').trim();
+          const reward = Number(fd.get('reward'));
+          if (!title) return showModalError('퀘스트 이름을 입력해 주세요.');
+          if (isNaN(reward) || reward < 0) return showModalError('0 이상의 만나 금액을 입력해 주세요.');
+          if (id) {
+            const eq = Store.state.settings.extraQuests.find(function (x) { return x.id === id; });
+            if (eq) { eq.title = title; eq.icon = icon; eq.desc = desc; eq.reward = reward; }
+          } else {
+            Store.state.settings.extraQuests.push({
+              id: 'ex_' + Date.now(),
+              icon: icon,
+              title: title,
+              reward: reward,
+              desc: desc
+            });
+          }
+          Store.save(); closeModal(); showToast('🌟 특별 퀘스트 만나 설정이 저장되었습니다!'); renderApp(); return;
+        }
+        if (action === 'submit-student-manna') {
+          if (!user || user.role !== 'director') return showModalError('부장 권한이 필요합니다.');
+          const targetTotal = Number(fd.get('targetTotal'));
+          if (isNaN(targetTotal)) return showModalError('올바른 숫자를 입력해 주세요.');
+          const curTotal = Logic.getTotalManna(id);
+          const diff = targetTotal - curTotal;
+          if (diff === 0) return showModalError('현재 보유 만나 금액과 동일합니다.');
+          const reason = String(fd.get('reason') || '').trim() || '부장 만나 금액 수정';
+          Logic.addLedger({
+            studentId: id,
+            amount: diff,
+            category: 'manual',
+            title: reason + ' (' + curTotal + ' → ' + targetTotal + ')',
+            approvedBy: user.name
+          });
+          closeModal();
+          showToast('💰 만나 금액이 ' + targetTotal.toLocaleString() + ' 만나로 수정되었습니다!');
+          renderApp(); return;
         }
         if (action === 'save-event-ops') {
           Store.state.settings.activeEventId = fd.get('activeEventId');
