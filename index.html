@@ -662,7 +662,7 @@
             { id: 'G2', name: '중고등 소망반', teacherId: 'T2' }
           ],
           users: [
-            { id: 'D1', role: 'director', name: '김부장', phone: '010-1000-0000', password: '0000', groupId: '', grade: '부장', gender: '남', birthday: '0101' },
+            { id: 'D1', role: 'director', name: '부장', phone: '010-1000-0000', password: '0000', groupId: '', grade: '부장', gender: '남', birthday: '0101' },
             { id: 'T1', role: 'teacher', name: '이은혜', phone: '010-2000-1111', password: '1111', groupId: 'G1', grade: '교사', gender: '여', birthday: '0305' },
             { id: 'T2', role: 'teacher', name: '박요셉', phone: '010-2000-2222', password: '2222', groupId: 'G2', grade: '교사', gender: '남', birthday: '0712' },
             { id: 'S1', role: 'student', name: '김민준', phone: '010-1234-5678', password: '03155678', groupId: 'G1', grade: '중1', gender: '남', birthday: '0315' },
@@ -681,7 +681,7 @@
           ],
           // 불변 만나 원장 (이벤트가 바뀌어도 과거 지급된 만나는 절대 변하지 않음)
           mannaLedger: [
-            { id: 'L1', studentId: 'S1', amount: 50, category: 'quest', refId: 'seed_1', title: '지난 주일 예배 출석', approvedBy: '김부장', createdAt: '2026-12-27' },
+            { id: 'L1', studentId: 'S1', amount: 50, category: 'quest', refId: 'seed_1', title: '지난 주일 예배 출석', approvedBy: '부장', createdAt: '2026-12-27' },
             { id: 'L2', studentId: 'S2', amount: 90, category: 'quest', refId: 'seed_2', title: '출석 + 암송 통과', approvedBy: '이은혜', createdAt: '2026-12-27' },
             { id: 'L3', studentId: 'S4', amount: 80, category: 'quest', refId: 'seed_3', title: '출석 + 안내 섬김', approvedBy: '박요셉', createdAt: '2026-12-27' },
             { id: 'L4', studentId: 'S5', amount: 50, category: 'quest', refId: 'seed_4', title: '지난 주일 예배 출석', approvedBy: '박요셉', createdAt: '2026-12-27' }
@@ -1408,6 +1408,13 @@
         else adminBody = renderOpsSection();
 
         return (
+          '<div class="row-card flex-between mb-3" style="background:#fff;">' +
+            '<div>' +
+              '<div class="text-xs text-muted">현재 로그인한 부장 계정</div>' +
+              '<strong>👑 ' + escapeHtml(user.name) + '</strong> <span class="text-xs text-muted">' + escapeHtml(user.phone || '') + '</span>' +
+            '</div>' +
+            '<button type="button" class="btn btn-xs btn-primary" data-action="open-user-modal" data-id="' + user.id + '">✏️ 이름·정보 수정</button>' +
+          '</div>' +
           '<div class="subtabs">' +
             '<button type="button" class="subtab-btn' + (ui.adminTab === 'approvals' ? ' active' : '') + '" data-action="set-admin-tab" data-id="approvals">🔔 승인함 (' + allPending + ')</button>' +
             '<button type="button" class="subtab-btn' + (ui.adminTab === 'manna' ? ' active' : '') + '" data-action="set-admin-tab" data-id="manna">💰 만나 금액</button>' +
@@ -1533,10 +1540,25 @@
       }
 
       function renderMembersCrudSection() {
+        const directors = Store.state.users.filter(function (u) { return u.role === 'director'; });
         const teachers = Store.state.users.filter(function (u) { return u.role === 'teacher'; });
         const students = Store.state.users.filter(function (u) { return u.role === 'student'; });
 
         return (
+          '<div class="card">' +
+            '<div class="section-title"><span>👑 부장 정보 관리</span><span class="badge b-rose">최고 관리자</span></div>' +
+            '<div class="stack">' +
+              directors.map(function (d) {
+                return (
+                  '<div class="row-card flex-between">' +
+                    '<div><strong>' + escapeHtml(d.name) + '</strong><div class="text-xs text-muted">' + escapeHtml(d.phone || '전화번호 미등록') + '</div></div>' +
+                    '<button type="button" class="btn btn-xs btn-primary-soft" data-action="open-user-modal" data-id="' + d.id + '">이름·정보 수정</button>' +
+                  '</div>'
+                );
+              }).join('') +
+            '</div>' +
+          '</div>' +
+
           '<div class="card">' +
             '<div class="section-title"><span>🏫 반(그룹) 관리</span><button type="button" class="btn btn-xs btn-primary" data-action="open-group-modal">+ 반 추가</button></div>' +
             '<div class="stack">' +
@@ -2023,8 +2045,14 @@
       function openUserModal(userId, defaultRole) {
         const u = userId ? Logic.getUser(userId) : null;
         const role = u ? u.role : (defaultRole || 'student');
+        const modalTitle = role === 'director'
+          ? '👑 부장 정보 수정'
+          : (u ? '멤버 정보 수정' : (role === 'teacher' ? '담당선생님 추가' : '학생 멤버 추가'));
+        const pwLabel = role === 'student'
+          ? '비밀번호 (학생: 생일4+전화뒤4 자동계산, 직접 수정 가능)'
+          : '비밀번호 (로그인 시 사용)';
         openModal({
-          title: u ? '멤버 정보 수정' : (role === 'teacher' ? '담당선생님 추가' : '학생 멤버 추가'),
+          title: modalTitle,
           body:
             '<form id="user-form" data-action="submit-user" data-id="' + escapeHtml(userId || '') + '" data-val="' + role + '" class="stack">' +
               '<div class="grid-2">' +
@@ -2048,8 +2076,8 @@
                   '</div>')
                 : '') +
               '<div>' +
-                '<label class="text-xs text-muted">비밀번호 (학생: 생일4+전화뒤4 자동계산, 직접 수정 가능)</label>' +
-                '<input id="uf-pw" name="password" class="input font-mono mt-2" value="' + escapeHtml(u ? u.password : (role === 'teacher' ? '1111' : '')) + '" placeholder="비밀번호" />' +
+                '<label class="text-xs text-muted">' + pwLabel + '</label>' +
+                '<input id="uf-pw" name="password" class="input font-mono mt-2" value="' + escapeHtml(u ? u.password : (role === 'director' ? '0000' : (role === 'teacher' ? '1111' : ''))) + '" placeholder="비밀번호" />' +
               '</div>' +
             '</form>',
           foot:
@@ -2849,19 +2877,19 @@
         if (action === 'submit-user') {
           const name = String(fd.get('name') || '').trim();
           if (!name) return showModalError('이름을 입력해 주세요.');
+          const existing = id ? Logic.getUser(id) : null;
           const payload = {
             name: name,
             phone: String(fd.get('phone') || '').trim(),
-            password: String(fd.get('password') || '').trim() || '1234',
+            password: String(fd.get('password') || '').trim() || (existing ? existing.password : (val === 'director' ? '0000' : '1234')),
             role: val,
             groupId: val === 'student' ? String(fd.get('groupId') || '') : '',
-            grade: val === 'student' ? String(fd.get('grade') || '중1').trim() : '교사',
-            gender: val === 'student' ? String(fd.get('gender') || '남') : '',
-            birthday: val === 'student' ? String(fd.get('birthday') || '').trim() : ''
+            grade: val === 'student' ? String(fd.get('grade') || '중1').trim() : (val === 'director' ? '부장' : '교사'),
+            gender: val === 'student' ? String(fd.get('gender') || '남') : (existing ? (existing.gender || '') : ''),
+            birthday: val === 'student' ? String(fd.get('birthday') || '').trim() : (existing ? (existing.birthday || '') : '')
           };
-          if (id) {
-            const ex = Logic.getUser(id);
-            if (ex) Object.assign(ex, payload);
+          if (existing) {
+            Object.assign(existing, payload);
           } else {
             Store.state.users.push(Object.assign({ id: (val === 'teacher' ? 'T_' : 'S_') + Date.now() }, payload));
           }
