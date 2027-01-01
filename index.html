@@ -2153,8 +2153,145 @@
           if (rec && rec.status === 'present') presentCnt++;
           else if (rec && rec.status === 'late') lateCnt++;
         });
+        const absentCnt = Math.max(0, students.length - presentCnt - lateCnt);
 
         return (
+          '<div class="card">' +
+            '<div class="section-title">' +
+              '<span>📋 ' + (isDir ? '전체 반 출석부' : '우리 반 출석체크') + '</span>' +
+              '<span class="badge b-emerald">출석 ' + presentCnt + ' · 지각 ' + lateCnt + ' · 결석 ' + absentCnt + '</span>' +
+            '</div>' +
+            '<div class="' + (isDir ? 'grid-2' : 'stack') + ' mb-3">' +
+              '<div>' +
+                '<label class="field-label">기준 날짜</label>' +
+                '<input type="date" class="input" value="' + escapeHtml(dateKey) + '" data-change="att-date" />' +
+              '</div>' +
+              (isDir
+                ? '<div>' +
+                    '<label class="field-label">반(그룹) 필터</label>' +
+                    '<select class="select" data-change="att-group">' +
+                      '<option value="ALL"' + (ui.attGroupFilter === 'ALL' ? ' selected' : '') + '>전체 반 보기</option>' +
+                      Store.state.groups.map(function (g) {
+                        return '<option value="' + escapeHtml(g.id) + '"' + (ui.attGroupFilter === g.id ? ' selected' : '') + '>' + escapeHtml(g.name) + '</option>';
+                      }).join('') +
+                    '</select>' +
+                  '</div>'
+                : '') +
+            '</div>' +
+            '<p class="text-xs text-muted mb-3">학생이 예배실 QR을 스캔하면 <strong>📷 QR출석</strong>으로 자동 기록됩니다. 휴대폰 미지참 시 예외출석, 결석 시 사유 메모를 남겨주세요.</p>' +
+            (students.length === 0
+              ? '<p class="text-xs text-muted" style="text-align:center;padding:18px 0;">표시할 학생이 없습니다.</p>'
+              : '<div class="stack">' +
+                  students.map(function (st) {
+                    const g = Logic.getGroup(st.groupId);
+                    const rec = Logic.getAttendanceRecord(dateKey, st.id) || { status: 'absent', method: 'manual', time: '', memo: '' };
+                    const isQr = rec.status === 'present' && rec.method === 'qr';
+                    const statusBadge = rec.status === 'present'
+                      ? '<span class="badge b-emerald">' + (isQr ? '📷 QR출석' : '✅ 예외출석') + (rec.time ? ' (' + escapeHtml(rec.time) + ')' : '') + '</span>'
+                      : (rec.status === 'late'
+                          ? '<span class="badge b-gold">⏰ 지각' + (rec.time ? ' (' + escapeHtml(rec.time) + ')' : '') + '</span>'
+                          : '<span class="badge b-rose">❌ 결석</span>');
+
+                    return (
+                      '<div class="row-card stack">' +
+                        '<div class="flex-between">' +
+                          '<div>' +
+                            '<strong class="text-sm">' + escapeHtml(st.name) + '</strong> ' +
+                            '<span class="text-xs text-muted">' + escapeHtml(st.grade) + ' · ' + escapeHtml(g ? g.name : '미배정') + '</span>' +
+                          '</div>' +
+                          statusBadge +
+                        '</div>' +
+                        '<div class="grid-3">' +
+                          '<button type="button" class="btn btn-xs ' + (rec.status === 'present' ? 'btn-emerald' : 'btn-soft') + '" data-action="set-att-status" data-id="' + escapeHtml(st.id) + '" data-val="present">예외출석</button>' +
+                          '<button type="button" class="btn btn-xs ' + (rec.status === 'late' ? 'btn-gold' : 'btn-soft') + '" data-action="set-att-status" data-id="' + escapeHtml(st.id) + '" data-val="late">지각</button>' +
+                          '<button type="button" class="btn btn-xs ' + (rec.status === 'absent' ? 'btn-rose' : 'btn-soft') + '" data-action="set-att-status" data-id="' + escapeHtml(st.id) + '" data-val="absent">결석</button>' +
+                        '</div>' +
+                        '<form data-action="save-att-memo" data-id="' + escapeHtml(st.id) + '" class="flex-between">' +
+                          '<input name="memo" type="text" class="input" style="flex:1;padding:7px 10px;" placeholder="결석·지각 사유 메모 (예: 가족여행, 감기)" value="' + escapeHtml(rec.memo || '') + '" />' +
+                          '<button type="submit" class="btn btn-xs btn-primary-soft" style="flex-shrink:0;">메모 저장</button>' +
+                        '</form>' +
+                      '</div>'
+                    );
+                  }).join('') +
+                '</div>') +
+          '</div>'
+        );
+      }
+
+      function renderMembersManager() {
+        const dir = Logic.getDirector();
+        const groups = Store.state.groups;
+        const teachers = Logic.getTeachers();
+        const students = Logic.getStudents();
+
+        return (
+          '<div class="card">' +
+            '<div class="section-title">' +
+              '<span>👑 부장 정보 관리</span>' +
+              '<button type="button" class="btn btn-xs btn-primary-soft" data-action="open-edit-director">수정</button>' +
+            '</div>' +
+            (dir
+              ? '<div class="row-card flex-between">' +
+                  '<div>' +
+                    '<div class="text-sm" style="font-weight:800;">' + escapeHtml(dir.name) + '</div>' +
+                    '<div class="text-xs text-muted">' + escapeHtml(dir.phone || '전화번호 미등록') + '</div>' +
+                  '</div>' +
+                  '<span class="badge b-gold">최고 관리자</span>' +
+                '</div>'
+              : '') +
+          '</div>' +
+
+          '<div class="card">' +
+            '<div class="section-title">' +
+              '<span>🛡️ 반(그룹) 관리 (' + groups.length + '개)</span>' +
+              '<button type="button" class="btn btn-xs btn-primary" data-action="open-group-modal">+ 반 추가</button>' +
+            '</div>' +
+            '<p class="text-xs text-muted mb-2">💡 반 이름에 <strong>레크레이션</strong>을 넣고 담당선생님을 지정하면, 해당 선생님에게 금주 이벤트 관리 권한이 자동 부여됩니다. (담당쌤 최대 2명 / 없음 선택 가능)</p>' +
+            '<div class="stack">' +
+              groups.map(function (g) {
+                const cnt = students.filter(function (s) { return s.groupId === g.id; }).length;
+                const teacherNames = Logic.getGroupTeacherNames(g);
+                const isRecGroup = String(g.name || '').replace(/\s+/g, '').indexOf('레크') !== -1;
+                return (
+                  '<div class="row-card flex-between">' +
+                    '<div>' +
+                      '<div class="text-sm" style="font-weight:800;">' + escapeHtml(g.name) + (isRecGroup ? ' <span class="badge b-rose">🎉 이벤트권한</span>' : '') + '</div>' +
+                      '<div class="text-xs text-muted">담당선생님: ' + escapeHtml(teacherNames) + ' · 학생 ' + cnt + '명</div>' +
+                    '</div>' +
+                    '<div class="flex-wrap">' +
+                      '<button type="button" class="btn btn-xs btn-soft" data-action="open-group-modal" data-id="' + escapeHtml(g.id) + '">수정</button>' +
+                      '<button type="button" class="btn btn-xs btn-rose-soft" data-action="delete-group" data-id="' + escapeHtml(g.id) + '">삭제</button>' +
+                    '</div>' +
+                  '</div>'
+                );
+              }).join('') +
+            '</div>' +
+          '</div>' +
+
+          '<div class="card">' +
+            '<div class="section-title">' +
+              '<span>📘 담당선생님 관리 (' + teachers.length + '명)</span>' +
+              '<button type="button" class="btn btn-xs btn-primary" data-action="open-teacher-modal">+ 선생님 추가</button>' +
+            '</div>' +
+            '<div class="stack">' +
+              teachers.map(function (t) {
+                const myGroups = Logic.getTeacherGroups(t.id).map(function (g) { return g.name; }).join(', ') || '담당 반 없음';
+                return (
+                  '<div class="row-card flex-between">' +
+                    '<div>' +
+                      '<div class="text-sm" style="font-weight:800;">' + escapeHtml(t.name) + '</div>' +
+                      '<div class="text-xs text-muted">' + escapeHtml(t.phone || '전화 미등록') + ' · ' + escapeHtml(myGroups) + '</div>' +
+                    '</div>' +
+                    '<div class="flex-wrap">' +
+                      '<button type="button" class="btn btn-xs btn-soft" data-action="open-teacher-modal" data-id="' + escapeHtml(t.id) + '">수정</button>' +
+                      '<button type="button" class="btn btn-xs btn-rose-soft" data-action="delete-user" data-id="' + escapeHtml(t.id) + '">삭제</button>' +
+                    '</div>' +
+                  '</div>'
+                );
+              }).join('') +
+            '</div>' +
+          '</div>' +
+
           '<div class="card">' +
             '<div class="section-title">' +
               '<span>🎒 학생 명단 관리 (' + students.length + '명)</span>' +
