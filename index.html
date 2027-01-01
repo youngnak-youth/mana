@@ -698,8 +698,8 @@
         return {
           currentUserId: null,
           groups: [
-            { id: 'G1', name: '중1·중2 믿음반', teacherId: 'T1' },
-            { id: 'G2', name: '중3·고등 소망반', teacherId: 'T2' }
+            { id: 'G1', name: '중1·중2 믿음반', teacherId: 'T1', teacherId2: '' },
+            { id: 'G2', name: '중3·고등 소망반', teacherId: 'T2', teacherId2: '' }
           ],
           users: [
             { id: 'D1', role: 'director', name: '김부장', phone: '010-1000-0000', password: '0000', gender: '남', grade: '부장', birthday: '0101', groupId: null },
@@ -788,6 +788,12 @@
         const def = createDefaultState();
         const s = raw && typeof raw === 'object' ? raw : def;
         if (!Array.isArray(s.groups)) s.groups = def.groups;
+        s.groups = s.groups.map(function (g) {
+          return Object.assign({ teacherId: '', teacherId2: '' }, g, {
+            teacherId: g && g.teacherId ? g.teacherId : '',
+            teacherId2: g && g.teacherId2 ? g.teacherId2 : ''
+          });
+        });
         if (!Array.isArray(s.users)) s.users = def.users;
         if (!s.settings || typeof s.settings !== 'object') s.settings = def.settings;
         if (!s.settings.rewards) s.settings.rewards = def.settings.rewards;
@@ -1072,7 +1078,21 @@
           return Store.state.users.filter(function (u) { return u.role === 'teacher'; });
         },
         getTeacherGroups: function (teacherId) {
-          return Store.state.groups.filter(function (g) { return g.teacherId === teacherId; });
+          if (!teacherId) return [];
+          return Store.state.groups.filter(function (g) {
+            return g.teacherId === teacherId || g.teacherId2 === teacherId;
+          });
+        },
+        getGroupTeachers: function (group) {
+          if (!group) return [];
+          const ids = [];
+          if (group.teacherId) ids.push(group.teacherId);
+          if (group.teacherId2 && group.teacherId2 !== group.teacherId) ids.push(group.teacherId2);
+          return ids.map(function (tid) { return Logic.getUser(tid); }).filter(Boolean);
+        },
+        getGroupTeacherNames: function (group) {
+          const list = this.getGroupTeachers(group);
+          return list.length > 0 ? list.map(function (t) { return t.name; }).join(', ') : '없음';
         },
         isRecreationManager: function (user) {
           if (!user) return false;
@@ -1707,8 +1727,8 @@
         const groupRanks = Store.state.groups.map(function (g) {
           const members = students.filter(function (x) { return x.user.groupId === g.id; });
           const total = members.reduce(function (sum, x) { return sum + x.manna; }, 0);
-          const teacher = Logic.getUser(g.teacherId);
-          return { group: g, teacher: teacher, total: total, count: members.length };
+          const teacherNames = Logic.getGroupTeacherNames(g);
+          return { group: g, teacherNames: teacherNames, total: total, count: members.length };
         }).sort(function (a, b) { return b.total - a.total; });
 
         const maxGroup = Math.max.apply(null, groupRanks.map(function (x) { return x.total; }).concat([1]));
@@ -1722,7 +1742,7 @@
                 return (
                   '<div class="row-card">' +
                     '<div class="flex-between">' +
-                      '<div class="text-sm" style="font-weight:800;">' + (i + 1) + '위 ' + escapeHtml(gr.group.name) + ' <span class="text-xs text-muted">(' + escapeHtml(gr.teacher ? gr.teacher.name : '담당 미지정') + ' · ' + gr.count + '명)</span></div>' +
+                      '<div class="text-sm" style="font-weight:800;">' + (i + 1) + '위 ' + escapeHtml(gr.group.name) + ' <span class="text-xs text-muted">(' + escapeHtml(gr.teacherNames === '없음' ? '담당 없음' : gr.teacherNames) + ' · ' + gr.count + '명)</span></div>' +
                       '<div class="text-sm" style="font-weight:900;color:var(--primary);">🪙 ' + gr.total.toLocaleString() + '</div>' +
                     '</div>' +
                     '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%;"></div></div>' +
@@ -2045,13 +2065,13 @@
             '<p class="text-xs text-muted mb-2">💡 반 이름에 <strong>레크레이션</strong>이 포함되면 해당 담당선생님에게 이벤트 수정 권한이 자동 부여됩니다.</p>' +
             '<div class="stack">' +
               groups.map(function (g) {
-                const t = Logic.getUser(g.teacherId);
+                const teacherNames = Logic.getGroupTeacherNames(g);
                 const cnt = students.filter(function (s) { return s.groupId === g.id; }).length;
                 return (
                   '<div class="row-card flex-between">' +
                     '<div>' +
                       '<div class="text-sm" style="font-weight:800;">' + escapeHtml(g.name) + ' <span class="badge b-slate">' + cnt + '명</span></div>' +
-                      '<div class="text-xs text-muted">담당선생님: ' + escapeHtml(t ? t.name : '미지정') + '</div>' +
+                      '<div class="text-xs text-muted">담당선생님: ' + escapeHtml(teacherNames) + '</div>' +
                     '</div>' +
                     '<div class="flex-wrap">' +
                       '<button type="button" class="btn btn-xs btn-soft" data-action="open-group-modal" data-id="' + escapeHtml(g.id) + '">수정</button>' +
@@ -2918,17 +2938,28 @@
       function openGroupModal(groupId) {
         const g = groupId ? Logic.getGroup(groupId) : null;
         const teachers = Logic.getTeachers();
+        const t1Id = g ? (g.teacherId || '') : '';
+        const t2Id = g ? (g.teacherId2 || '') : '';
         const body =
           '<form id="group-form" data-action="save-group" data-id="' + escapeHtml(groupId || '') + '" class="stack">' +
             '<div><label class="field-label">반(그룹) 이름</label><input name="name" type="text" class="input" placeholder="예: 중1 믿음반 또는 레크레이션반" value="' + escapeHtml(g ? g.name : '') + '" required /></div>' +
-            '<div><label class="field-label">담당선생님 지정</label>' +
+            '<div><label class="field-label">담당선생님 1</label>' +
               '<select name="teacherId" class="select">' +
-                '<option value="">-- 미지정 --</option>' +
+                '<option value="">없음</option>' +
                 teachers.map(function (t) {
-                  return '<option value="' + escapeHtml(t.id) + '"' + (g && g.teacherId === t.id ? ' selected' : '') + '>' + escapeHtml(t.name) + '</option>';
+                  return '<option value="' + escapeHtml(t.id) + '"' + (t1Id === t.id ? ' selected' : '') + '>' + escapeHtml(t.name) + '</option>';
                 }).join('') +
               '</select>' +
             '</div>' +
+            '<div><label class="field-label">담당선생님 2 (선택)</label>' +
+              '<select name="teacherId2" class="select">' +
+                '<option value="">없음</option>' +
+                teachers.map(function (t) {
+                  return '<option value="' + escapeHtml(t.id) + '"' + (t2Id === t.id ? ' selected' : '') + '>' + escapeHtml(t.name) + '</option>';
+                }).join('') +
+              '</select>' +
+            '</div>' +
+            '<p class="text-xs text-muted" style="margin:0;">담당선생님이 1명인 반은 두 번째 칸을 <strong>없음</strong>으로 선택하세요. 지정된 두 분 모두 해당 반 출석체크와 만나 승인 권한을 갖습니다.</p>' +
           '</form>';
         openModal(
           g ? '🛡️ 반(그룹) 수정' : '🛡️ 새 반(그룹) 추가',
@@ -3477,7 +3508,10 @@
           if (!target || target.role === 'director') return;
           openConfirmModal('멤버 삭제', target.name + ' 멤버를 명단에서 삭제할까요?', '삭제', function () {
             Store.state.users = Store.state.users.filter(function (u) { return u.id !== id; });
-            Store.state.groups.forEach(function (g) { if (g.teacherId === id) g.teacherId = ''; });
+            Store.state.groups.forEach(function (g) {
+              if (g.teacherId === id) g.teacherId = '';
+              if (g.teacherId2 === id) g.teacherId2 = '';
+            });
             Store.save(); showToast(target.name + ' 멤버가 삭제되었습니다.', 'info'); renderApp();
           });
           return;
@@ -3754,13 +3788,16 @@
 
         if (action === 'save-group' && user && user.role === 'director') {
           const name = String(fd.get('name') || '').trim();
-          const teacherId = String(fd.get('teacherId') || '').trim();
+          let teacherId = String(fd.get('teacherId') || '').trim();
+          let teacherId2 = String(fd.get('teacherId2') || '').trim();
           if (!name) return showModalError('반 이름을 입력해 주세요.');
+          if (teacherId && teacherId2 === teacherId) teacherId2 = '';
+          if (!teacherId && teacherId2) { teacherId = teacherId2; teacherId2 = ''; }
           if (id) {
             const g = Logic.getGroup(id);
-            if (g) { g.name = name; g.teacherId = teacherId; }
+            if (g) { g.name = name; g.teacherId = teacherId; g.teacherId2 = teacherId2; }
           } else {
-            Store.state.groups.push({ id: genId('G'), name: name, teacherId: teacherId });
+            Store.state.groups.push({ id: genId('G'), name: name, teacherId: teacherId, teacherId2: teacherId2 });
           }
           Store.save();
           closeModal();
