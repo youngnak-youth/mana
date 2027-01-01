@@ -818,6 +818,16 @@
           return clone;
         },
 
+        // 신규 Publishable key(sb_publishable_...)와 구형 anon JWT(eyJ...) 모두 호환되도록 헤더 구성
+        buildHeaders: function (extra) {
+          const c = this.getCreds();
+          const h = Object.assign({ 'apikey': c.anonKey }, extra || {});
+          if (c.anonKey && c.anonKey.indexOf('eyJ') === 0) {
+            h['Authorization'] = 'Bearer ' + c.anonKey;
+          }
+          return h;
+        },
+
         pull: async function () {
           const c = this.getCreds();
           if (!c.url || !c.anonKey) {
@@ -830,11 +840,7 @@
           try {
             const res = await fetch(c.url + '/rest/v1/manna_store?id=eq.main&select=payload,updated_at', {
               method: 'GET',
-              headers: {
-                'apikey': c.anonKey,
-                'Authorization': 'Bearer ' + c.anonKey,
-                'Accept': 'application/json'
-              }
+              headers: this.buildHeaders({ 'Accept': 'application/json' })
             });
             if (!res.ok) {
               const txt = await res.text();
@@ -870,12 +876,10 @@
           try {
             const res = await fetch(c.url + '/rest/v1/manna_store', {
               method: 'POST',
-              headers: {
-                'apikey': c.anonKey,
-                'Authorization': 'Bearer ' + c.anonKey,
+              headers: this.buildHeaders({
                 'Content-Type': 'application/json',
                 'Prefer': 'resolution=merge-duplicates,return=minimal'
-              },
+              }),
               body: JSON.stringify([{
                 id: 'main',
                 payload: this.buildCleanPayload(stateObj),
@@ -2156,8 +2160,8 @@
               (CloudDB.lastError ? ('<br/><span style="color:var(--rose);">오류: ' + escapeHtml(CloudDB.lastError) + '</span>') : '') +
             '</p>' +
             '<form data-action="save-cloud-creds" class="stack mb-3">' +
-              '<input name="url" type="url" class="input font-mono" value="' + escapeHtml(creds.url) + '" placeholder="Project URL (예: https://xxxx.supabase.co)" />' +
-              '<input name="anonKey" type="text" class="input font-mono" value="' + escapeHtml(creds.anonKey) + '" placeholder="Publishable / Anon Public Key" />' +
+              '<input name="url" type="url" class="input font-mono" value="' + escapeHtml(creds.url) + '" placeholder="Project URL (https://xxxx.supabase.co)" />' +
+              '<input name="anonKey" type="text" class="input font-mono" value="' + escapeHtml(creds.anonKey) + '" placeholder="Publishable key (sb_publishable_...)" />' +
               '<button type="submit" class="btn btn-primary btn-block">🔗 DB 연결 저장 & 테스트</button>' +
             '</form>' +
             '<div class="grid-2 mb-2">' +
