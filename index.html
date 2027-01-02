@@ -508,6 +508,108 @@
       top: 0;
     }
 
+    /* 2027년 52주 주일 출석표 (가로·세로 스크롤 + 이름/출석수 열 고정) */
+    .att-matrix-wrap {
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: #fff;
+      max-height: 62vh;
+      max-width: 100%;
+    }
+    .att-matrix {
+      border-collapse: separate;
+      border-spacing: 0;
+      width: max-content;
+      font-size: 11px;
+    }
+    .att-matrix th,
+    .att-matrix td {
+      padding: 6px 4px;
+      border-right: 1px solid #eef2f7;
+      border-bottom: 1px solid #eef2f7;
+      text-align: center;
+      background: #fff;
+      white-space: nowrap;
+    }
+    .att-matrix thead th {
+      position: sticky;
+      top: 0;
+      z-index: 4;
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 800;
+      min-width: 40px;
+      border-bottom: 1.5px solid var(--border);
+    }
+    .att-matrix tfoot td {
+      position: sticky;
+      bottom: 0;
+      z-index: 4;
+      background: #f8fafc;
+      font-weight: 800;
+      color: var(--primary);
+      border-top: 1.5px solid var(--border);
+    }
+    .att-sticky-name {
+      position: sticky;
+      left: 0;
+      z-index: 3;
+      min-width: 88px;
+      max-width: 88px;
+      text-align: left !important;
+      padding: 6px 8px !important;
+      background: #fff;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .att-sticky-cnt {
+      position: sticky;
+      left: 88px;
+      z-index: 3;
+      min-width: 46px;
+      background: #f8fafc !important;
+      font-weight: 800;
+      color: var(--primary);
+      border-right: 2px solid var(--border) !important;
+    }
+    .att-matrix thead .att-sticky-name,
+    .att-matrix thead .att-sticky-cnt {
+      z-index: 6;
+      background: #f1f5f9 !important;
+    }
+    .att-matrix tfoot .att-sticky-name,
+    .att-matrix tfoot .att-sticky-cnt {
+      z-index: 6;
+      background: #f1f5f9 !important;
+    }
+    .att-col-today {
+      background: var(--primary-soft) !important;
+      color: var(--primary) !important;
+    }
+    .att-row-me td {
+      background: #f5f3ff;
+    }
+    .att-row-me .att-sticky-name {
+      background: #eef2ff !important;
+    }
+    .att-cell-btn {
+      width: 100%;
+      min-width: 30px;
+      height: 24px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .att-p { color: #059669; background: #d1fae5; }
+    .att-l { color: #b45309; background: #fef3c7; }
+    .att-a { color: #e11d48; background: #ffe4e6; }
+    .att-none { color: #cbd5e1; font-weight: 600; }
+
     /* 예배 절전 대기화면 (OLED 블랙 화면 · 안드로이드/아이폰 동일 조건) */
     .sleep-overlay {
       position: fixed;
@@ -550,14 +652,13 @@
       const SESSION_KEY = 'youth_manna_session_uid_permanent';
       const CLOUD_CREDS_KEY = 'youth_manna_cloud_creds_permanent';
 
-      /* ★ 영구 DB 연동 설정:
+/* ★ 영구 DB 연동 설정:
          아래 url과 anonKey에 본인 Supabase 정보를 입력해 GitHub에 올리면,
          코드를 몇 번을 수정·업데이트해도 DB가 절대 리셋되지 않고 모든 기기가 실시간 연동됩니다. */
       const DEFAULT_CLOUD_CONFIG = {
         url: 'https://psyhbbsscckdhaipkkba.supabase.co',
         anonKey: 'sb_publishable_9gJ9O41oclduHaYsNnOSGQ_V76MTjNx'
       };
-
 
       const SUPABASE_SETUP_SQL =
         'create table if not exists public.manna_store (\n' +
@@ -609,6 +710,31 @@
       function nowTimeStr() {
         const d = new Date();
         return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      }
+
+      /* 특정 연도(예: 2027년)의 모든 주일(일요일) 52주 날짜 목록 생성 */
+      function getSundaysOfYear(year) {
+        const list = [];
+        const d = new Date(year, 0, 1);
+        while (d.getDay() !== 0) {
+          d.setDate(d.getDate() + 1);
+        }
+        let week = 1;
+        while (d.getFullYear() === year) {
+          const m = d.getMonth() + 1;
+          const day = d.getDate();
+          const dateStr = year + '-' + String(m).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+          list.push({
+            week: week,
+            month: m,
+            day: day,
+            dateStr: dateStr,
+            label: m + '/' + day
+          });
+          week++;
+          d.setDate(d.getDate() + 7);
+        }
+        return list;
       }
 
       function genId(prefix) {
@@ -1542,7 +1668,10 @@
         showAllPasswords: false,
         revealedPwIds: {},
         quickAccOpen: false,
-        eventSub: 'bingo'           // festival2027: bingo | namequiz | rolling
+        eventSub: 'bingo',          // festival2027: bingo | namequiz | rolling
+        rankingSub: 'manna',        // 'manna' | 'attendance'
+        rankAttGroup: 'ALL',        // 27년 출석표 반 필터
+        rankAttPeriod: 'ALL'        // 'ALL' | 'Q1' | 'Q2' | 'Q3' | 'Q4'
       };
 
       function showToast(msg, type) {
@@ -1898,56 +2027,63 @@
       }
 
       /* -----------------------------------------------------------------------
-         [탭 2] 금주 이벤트 (언제든 교체 가능, 기존 만나 원장 보호)
+         [탭 2] 금주 이벤트 (3종 통합 · 빙고 · 퀴즈 · 롤링페이퍼 · OX)
          ----------------------------------------------------------------------- */
       function renderEventTab(user) {
         const s = Store.state.settings;
-        const ec = s.eventContent;
-        const type = s.activeEventType;
-        const roundId = s.activeEventRoundId;
+        const ec = s.eventContent || createDefaultEventContent();
+        const type = s.activeEventType || 'festival2027';
+        const roundId = s.activeEventRoundId || '2027-01-03';
         const canManage = Logic.isRecreationManager(user);
 
-        const header =
-          '<div class="hero-card" style="background:linear-gradient(135deg,#db2777,#f59e0b);">' +
+        const bannerHtml =
+          '<section class="hero-card" style="background:linear-gradient(135deg,#0f172a 0%,#312e81 60%,#4f46e5 100%);">' +
             '<div class="flex-between mb-2">' +
-              '<span class="badge" style="background:rgba(255,255,255,0.22);color:#fff;">회차: ' + escapeHtml(roundId) + '</span>' +
-              '<span class="badge" style="background:rgba(255,255,255,0.22);color:#fff;">🪙 만나 원장 영구 보호</span>' +
+              '<span class="badge" style="background:rgba(255,255,255,0.2);color:#fff;">회차: ' + escapeHtml(roundId) + '</span>' +
+              (canManage
+                ? '<button type="button" class="btn btn-xs" style="background:rgba(255,255,255,0.22);color:#fff;" data-action="go-event-manage">✏️ 이벤트 내용 수정·교체</button>'
+                : '<span class="badge" style="background:rgba(255,255,255,0.2);color:#fff;">만나 적립</span>') +
             '</div>' +
-            '<h2 style="margin:4px 0 4px;font-size:19px;font-weight:900;">' + escapeHtml(ec.bannerTitle || '🎉 금주 특별 이벤트') + '</h2>' +
-            '<p style="margin:0;font-size:12px;opacity:0.92;">' + escapeHtml(ec.bannerSub || '게임이 교체되어도 이전에 획득한 만나는 그대로 누적 보존됩니다.') + '</p>' +
-            (canManage
-              ? '<div class="mt-3"><button type="button" class="btn btn-xs" style="background:#fff;color:#db2777;" data-action="go-event-manage">✏️ 이벤트 내용 수정·교체</button></div>'
-              : '') +
-          '</div>';
+            '<div style="font-size:18px;font-weight:900;letter-spacing:-0.02em;">' + escapeHtml(ec.bannerTitle || '🎉 금주 이벤트') + '</div>' +
+            '<div style="font-size:12px;opacity:0.9;margin-top:4px;">' + escapeHtml(ec.bannerSub || '') + '</div>' +
+          '</section>';
 
-        if (type === 'ox_mini') return header + renderOxMiniCard(user, roundId);
-        if (type === 'name_quiz_only') return header + renderEventQuizCard(user, roundId);
-        if (type === 'bingo_only') return header + renderBingoCard(user, roundId);
+        if (type === 'bingo_only') {
+          return bannerHtml + renderBingoCard(user, roundId);
+        }
+        if (type === 'name_quiz_only') {
+          return bannerHtml + renderEventQuizCard(user, roundId);
+        }
+        if (type === 'ox_mini') {
+          return bannerHtml + renderOxMiniCard(user, roundId);
+        }
 
-        // 기본: 3종 통합 이벤트 (빙고 + 퀴즈 + 롤링페이퍼)
-        return header +
+        const subTabsHtml =
           '<div class="subtabs">' +
             '<button type="button" class="subtab-btn ' + (ui.eventSub === 'bingo' ? 'active' : '') + '" data-action="set-event-sub" data-id="bingo">🧩 3×3 빙고</button>' +
             '<button type="button" class="subtab-btn ' + (ui.eventSub === 'namequiz' ? 'active' : '') + '" data-action="set-event-sub" data-id="namequiz">🧠 이벤트 퀴즈</button>' +
             '<button type="button" class="subtab-btn ' + (ui.eventSub === 'rolling' ? 'active' : '') + '" data-action="set-event-sub" data-id="rolling">💌 롤링페이퍼</button>' +
-          '</div>' +
-          (ui.eventSub === 'bingo'
-            ? renderBingoCard(user, roundId)
-            : (ui.eventSub === 'namequiz'
-                ? renderEventQuizCard(user, roundId)
-                : renderRollingCard(user, roundId)));
+          '</div>';
+
+        let body = '';
+        if (ui.eventSub === 'namequiz') body = renderEventQuizCard(user, roundId);
+        else if (ui.eventSub === 'rolling') body = renderRollingCard(user, roundId);
+        else body = renderBingoCard(user, roundId);
+
+        return bannerHtml + subTabsHtml + body;
       }
 
       function renderOxMiniCard(user, roundId) {
         const s = Store.state.settings;
-        const oxList = (s.eventContent && s.eventContent.quiz && s.eventContent.quiz.oxQuestions) || [];
+        const qCfg = s.eventContent.quiz;
+        const cnt = (qCfg.oxQuestions || []).length;
         const done = user && user.role === 'student' && Logic.hasLedgerKey(user.id, 'evt_ox_' + roundId);
         return (
           '<div class="card" style="text-align:center;padding:24px 16px;">' +
             '<div style="font-size:42px;margin-bottom:8px;">⚡</div>' +
-            '<h3 style="margin:0 0 6px;font-size:17px;font-weight:800;">' + escapeHtml(s.eventContent.quiz.title || '설교 OX & TMI 챌린지') + '</h3>' +
-            '<p class="text-xs text-muted mb-3">총 ' + oxList.length + '문제 · O/X로 맞히고 완료 시 +' + s.rewards.eventComplete + ' 만나를 받으세요!</p>' +
-            '<button type="button" class="btn ' + (done ? 'btn-soft' : 'btn-primary') + ' btn-block" data-action="start-ox-mini">' + (done ? '완료됨 (연습으로 다시 하기)' : 'OX 미니게임 시작하기') + '</button>' +
+            '<h3 style="margin:0 0 6px;font-size:17px;font-weight:800;">' + escapeHtml(qCfg.title || '금주 OX 챌린지') + '</h3>' +
+            '<p class="text-xs text-muted mb-3">' + escapeHtml(qCfg.desc || 'O 또는 X를 선택해 도전하세요!') + ' (총 ' + cnt + '문제 · 완료 시 +' + s.rewards.eventComplete + ' 만나)</p>' +
+            '<button type="button" class="btn ' + (done ? 'btn-soft' : 'btn-primary') + ' btn-block" data-action="start-ox-mini">' + (done ? '완료됨 (연습으로 다시 하기)' : 'OX 챌린지 시작 →') + '</button>' +
           '</div>'
         );
       }
@@ -2061,9 +2197,19 @@
       }
 
       /* -----------------------------------------------------------------------
-         [탭 3] 랭킹 (반별 누적 + 개인 누적)
+         [탭 3] 랭킹 (만나 랭킹 + 2027년 52주 주일 출석표)
          ----------------------------------------------------------------------- */
       function renderRankingTab(user) {
+        const subTabsHtml =
+          '<div class="subtabs">' +
+            '<button type="button" class="subtab-btn ' + (ui.rankingSub === 'manna' ? 'active' : '') + '" data-action="set-ranking-sub" data-id="manna">🏆 만나 랭킹</button>' +
+            '<button type="button" class="subtab-btn ' + (ui.rankingSub === 'attendance' ? 'active' : '') + '" data-action="set-ranking-sub" data-id="attendance">📅 27년 출석표 (52주)</button>' +
+          '</div>';
+
+        if (ui.rankingSub === 'attendance') {
+          return subTabsHtml + renderAttendanceMatrix2027(user);
+        }
+
         const students = Logic.getStudents().map(function (st) {
           return {
             user: st,
@@ -2083,6 +2229,7 @@
         const maxGroup = Math.max.apply(null, groupRanks.map(function (x) { return x.total; }).concat([1]));
 
         return (
+          subTabsHtml +
           '<div class="card">' +
             '<div class="section-title"><span>🛡️ 반(그룹)별 누적 만나</span><span class="badge b-primary">연말 시상</span></div>' +
             '<div class="stack">' +
@@ -2122,6 +2269,181 @@
                 );
               }).join('') +
             '</div>' +
+          '</div>'
+        );
+      }
+
+      /* 2027년 52주 주일 출석표 (열: 27년 52주 주일 / 행: 학생 명단) */
+      function renderAttendanceMatrix2027(user) {
+        const allSundays = getSundaysOfYear(2027);
+        const curSunday = Store.state.settings.sundayDate || todayStr();
+
+        const visibleSundays = allSundays.filter(function (su) {
+          if (ui.rankAttPeriod === 'Q1') return su.month >= 1 && su.month <= 3;
+          if (ui.rankAttPeriod === 'Q2') return su.month >= 4 && su.month <= 6;
+          if (ui.rankAttPeriod === 'Q3') return su.month >= 7 && su.month <= 9;
+          if (ui.rankAttPeriod === 'Q4') return su.month >= 10 && su.month <= 12;
+          return true;
+        });
+
+        const groupOrder = {};
+        Store.state.groups.forEach(function (g, i) { groupOrder[g.id] = i; });
+
+        let students = Logic.getStudents().slice();
+        if (ui.rankAttGroup !== 'ALL') {
+          students = students.filter(function (s) { return s.groupId === ui.rankAttGroup; });
+        }
+        students.sort(function (a, b) {
+          const ga = a.groupId && groupOrder[a.groupId] !== undefined ? groupOrder[a.groupId] : 999;
+          const gb = b.groupId && groupOrder[b.groupId] !== undefined ? groupOrder[b.groupId] : 999;
+          if (ga !== gb) return ga - gb;
+          return String(a.name || '').localeCompare(String(b.name || ''), 'ko');
+        });
+
+        const colCounts = visibleSundays.map(function () { return 0; });
+        let totalChecks = 0;
+
+        const rowsHtml = students.map(function (st) {
+          const grp = Logic.getGroup(st.groupId);
+          const isMe = user && user.id === st.id;
+          let studentYearCnt = 0;
+          allSundays.forEach(function (su) {
+            const r = Logic.getAttendanceRecord(su.dateStr, st.id);
+            if (r && (r.status === 'present' || r.status === 'late')) studentYearCnt++;
+          });
+
+          const cellsHtml = visibleSundays.map(function (su, cIdx) {
+            const rec = Logic.getAttendanceRecord(su.dateStr, st.id);
+            const isTodayCol = su.dateStr === curSunday;
+            let mark = '·';
+            let cls = 'att-none';
+            let statusLabel = '미기록';
+
+            if (rec) {
+              if (rec.status === 'present') {
+                mark = '✔';
+                cls = 'att-p';
+                statusLabel = rec.method === 'qr' ? 'QR출석' : '예외출석';
+                colCounts[cIdx]++;
+                totalChecks++;
+              } else if (rec.status === 'late') {
+                mark = '▲';
+                cls = 'att-l';
+                statusLabel = '지각';
+                colCounts[cIdx]++;
+                totalChecks++;
+              } else if (rec.status === 'absent') {
+                mark = '✕';
+                cls = 'att-a';
+                statusLabel = '결석';
+              }
+            }
+
+            const infoText = st.name + ' · ' + su.dateStr + '(' + su.week + '주) : ' + statusLabel +
+              (rec && rec.time ? ' (' + rec.time + ')' : '') +
+              (rec && rec.memo ? ' · 메모: ' + rec.memo : '');
+
+            return (
+              '<td class="' + (isTodayCol ? 'att-col-today' : '') + '">' +
+                '<button type="button" class="att-cell-btn ' + cls + '" title="' + escapeHtml(infoText) + '" data-action="att-cell-info" data-val="' + escapeHtml(infoText) + '">' + mark + '</button>' +
+              '</td>'
+            );
+          }).join('');
+
+          return (
+            '<tr class="' + (isMe ? 'att-row-me' : '') + '">' +
+              '<td class="att-sticky-name">' +
+                '<div style="font-weight:800;font-size:12px;">' + escapeHtml(st.name) + (isMe ? ' <span style="color:var(--primary);font-size:10px;">(나)</span>' : '') + '</div>' +
+                '<div style="font-size:10px;color:var(--muted);">' + escapeHtml(st.grade) + ' · ' + escapeHtml(grp ? grp.name : '미배정') + '</div>' +
+              '</td>' +
+              '<td class="att-sticky-cnt">' + studentYearCnt + '<span style="font-size:9px;color:var(--muted);font-weight:600;">/52</span></td>' +
+              cellsHtml +
+            '</tr>'
+          );
+        }).join('');
+
+        const periodBtns = [
+          { id: 'ALL', label: '전체 52주' },
+          { id: 'Q1', label: '1~3월' },
+          { id: 'Q2', label: '4~6월' },
+          { id: 'Q3', label: '7~9월' },
+          { id: 'Q4', label: '10~12월' }
+        ];
+
+        return (
+          '<div class="card">' +
+            '<div class="section-title">' +
+              '<span>📅 2027년 52주 주일 출석표</span>' +
+              '<button type="button" class="btn btn-xs btn-emerald" data-action="export-att-2027-csv">📥 출석표 CSV</button>' +
+            '</div>' +
+
+            '<div class="grid-2 mb-2">' +
+              '<div>' +
+                '<label class="field-label">반(그룹) 필터</label>' +
+                '<select class="select" data-change="rank-att-group">' +
+                  '<option value="ALL"' + (ui.rankAttGroup === 'ALL' ? ' selected' : '') + '>전체 반 (' + Logic.getStudents().length + '명)</option>' +
+                  Store.state.groups.map(function (g) {
+                    return '<option value="' + escapeHtml(g.id) + '"' + (ui.rankAttGroup === g.id ? ' selected' : '') + '>' + escapeHtml(g.name) + '</option>';
+                  }).join('') +
+                '</select>' +
+              '</div>' +
+              '<div style="display:flex;flex-direction:column;justify-content:flex-end;">' +
+                '<div class="row-card" style="padding:8px 10px;text-align:center;">' +
+                  '<div class="text-xs text-muted">표시 기간 출석 합계</div>' +
+                  '<div class="text-sm" style="font-weight:900;color:var(--emerald);">' + totalChecks + '회 · ' + students.length + '명</div>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="flex-wrap mb-2">' +
+              periodBtns.map(function (pb) {
+                return '<button type="button" class="btn btn-xs ' + (ui.rankAttPeriod === pb.id ? 'btn-primary' : 'btn-soft') + '" data-action="set-rank-att-period" data-id="' + pb.id + '">' + pb.label + '</button>';
+              }).join('') +
+            '</div>' +
+
+            '<div class="flex-between text-xs text-muted mb-2">' +
+              '<div class="flex-wrap">' +
+                '<span class="badge b-emerald">✔ 출석</span>' +
+                '<span class="badge b-gold">▲ 지각</span>' +
+                '<span class="badge b-rose">✕ 결석</span>' +
+                '<span class="badge b-slate">· 미기록</span>' +
+              '</div>' +
+              '<span>↔ 좌우 스크롤</span>' +
+            '</div>' +
+
+            (students.length === 0
+              ? '<p class="text-xs text-muted" style="text-align:center;padding:24px 0;">표시할 학생이 없습니다.</p>'
+              : '<div class="att-matrix-wrap">' +
+                  '<table class="att-matrix">' +
+                    '<thead>' +
+                      '<tr>' +
+                        '<th class="att-sticky-name">학생</th>' +
+                        '<th class="att-sticky-cnt">출석</th>' +
+                        visibleSundays.map(function (su) {
+                          const isTodayCol = su.dateStr === curSunday;
+                          return (
+                            '<th class="' + (isTodayCol ? 'att-col-today' : '') + '" title="' + su.dateStr + ' (' + su.week + '주차)">' +
+                              '<div style="font-size:9px;opacity:0.7;">' + su.week + '주</div>' +
+                              '<div>' + su.label + '</div>' +
+                            '</th>'
+                          );
+                        }).join('') +
+                      '</tr>' +
+                    '</thead>' +
+                    '<tbody>' + rowsHtml + '</tbody>' +
+                    '<tfoot>' +
+                      '<tr>' +
+                        '<td class="att-sticky-name" style="font-weight:800;color:#334155;">주별 출석</td>' +
+                        '<td class="att-sticky-cnt">' + totalChecks + '</td>' +
+                        colCounts.map(function (cnt, idx) {
+                          const isTodayCol = visibleSundays[idx].dateStr === curSunday;
+                          return '<td class="' + (isTodayCol ? 'att-col-today' : '') + '">' + (cnt > 0 ? cnt : '-') + '</td>';
+                        }).join('') +
+                      '</tr>' +
+                    '</tfoot>' +
+                  '</table>' +
+                '</div>') +
+            '<p class="text-xs text-muted mt-2" style="margin-bottom:0;">💡 각 칸을 누르면 해당 날짜의 출석 시각·방식·메모를 바로 확인할 수 있습니다.</p>' +
           '</div>'
         );
       }
@@ -4215,6 +4537,51 @@
         showToast('📊 연말 시상 CSV 파일이 다운로드되었습니다!');
       }
 
+      function exportAttendance2027Csv() {
+        const sundays = getSundaysOfYear(2027);
+        const groupOrder = {};
+        Store.state.groups.forEach(function (g, i) { groupOrder[g.id] = i; });
+        const students = Logic.getStudents().slice().sort(function (a, b) {
+          const ga = a.groupId && groupOrder[a.groupId] !== undefined ? groupOrder[a.groupId] : 999;
+          const gb = b.groupId && groupOrder[b.groupId] !== undefined ? groupOrder[b.groupId] : 999;
+          if (ga !== gb) return ga - gb;
+          return String(a.name || '').localeCompare(String(b.name || ''), 'ko');
+        });
+
+        const header = ['이름', '학년', '소속반', '27년출석수'].concat(
+          sundays.map(function (su) { return su.week + '주(' + su.label + ')'; })
+        );
+        const rows = [header];
+
+        students.forEach(function (st) {
+          const grp = Logic.getGroup(st.groupId);
+          let cnt = 0;
+          const marks = sundays.map(function (su) {
+            const r = Logic.getAttendanceRecord(su.dateStr, st.id);
+            if (!r) return '';
+            if (r.status === 'present') { cnt++; return '✔'; }
+            if (r.status === 'late') { cnt++; return '▲'; }
+            if (r.status === 'absent') return '✕';
+            return '';
+          });
+          rows.push([st.name, st.grade || '', grp ? grp.name : '미배정', cnt].concat(marks));
+        });
+
+        const csv = '\uFEFF' + rows.map(function (r) {
+          return r.map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(',');
+        }).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '청소년부_2027년_52주_출석표_' + todayStr() + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('📥 2027년 52주 출석표 엑셀(CSV)이 다운로드되었습니다!');
+      }
+
       function downloadJsonBackup() {
         const payload = CloudDB.buildCleanPayload(Store.state);
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -4253,6 +4620,10 @@
         if (action === 'go-tab') { ui.tab = id; renderApp(); window.scrollTo(0, 0); return; }
         if (action === 'set-event-sub') { ui.eventSub = id; renderApp(); return; }
         if (action === 'set-settings-sub') { ui.settingsSub = id; renderApp(); return; }
+        if (action === 'set-ranking-sub') { ui.rankingSub = id; renderApp(); return; }
+        if (action === 'set-rank-att-period') { ui.rankAttPeriod = id; renderApp(); return; }
+        if (action === 'att-cell-info') { if (val) showToast(val, 'info'); return; }
+        if (action === 'export-att-2027-csv') { exportAttendance2027Csv(); return; }
         if (action === 'go-event-manage') { ui.tab = 'settings'; ui.settingsSub = 'events'; renderApp(); window.scrollTo(0, 0); return; }
 
         if (action === 'open-login') { openLoginModal(); return; }
@@ -5109,6 +5480,7 @@
 
         if (kind === 'att-date') { ui.attDate = el.value || todayStr(); renderApp(); return; }
         if (kind === 'att-group') { ui.attGroupFilter = el.value || 'ALL'; renderApp(); return; }
+        if (kind === 'rank-att-group') { ui.rankAttGroup = el.value || 'ALL'; renderApp(); return; }
         if (kind === 'restore-json') {
           const file = el.files && el.files[0];
           if (!file) return;
