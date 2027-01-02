@@ -507,6 +507,25 @@
       position: sticky;
       top: 0;
     }
+
+    /* 예배 절전 대기화면 (OLED 블랙 화면 · 안드로이드/아이폰 동일 조건) */
+    .sleep-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      background: #020617;
+      color: #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 40px 24px calc(32px + env(safe-area-inset-bottom));
+      text-align: center;
+      user-select: none;
+    }
+    .sleep-dim {
+      color: #94a3b8;
+    }
   </style>
 </head>
 <body>
@@ -516,6 +535,7 @@
     </div>
   </div>
   <div id="modal-root"></div>
+  <div id="sleep-overlay-root"></div>
   <div id="toast-root" class="toast-root"></div>
 
   <script>
@@ -538,6 +558,7 @@
         anonKey: 'sb_publishable_9gJ9O41oclduHaYsNnOSGQ_V76MTjNx'
       };
 
+
       const SUPABASE_SETUP_SQL =
         'create table if not exists public.manna_store (\n' +
         '  id text primary key,\n' +
@@ -554,6 +575,11 @@
 
       let memoryFallback = null;
       let chargeInterval = null;
+      let sleepInterval = null;
+      let batteryObj = null;
+      let batterySupported = false;
+      let batteryInitStarted = false;
+      let wakeLockSentinel = null;
       let memoryHintTimer = null;
       let pendingQrAttendance = null;
       let pendingConfirmCallback = null;
@@ -868,6 +894,19 @@
         };
       }
 
+      /* 2, 4, 5, 6, 7, 8, 9번 핵심 퀘스트 기본 문구 및 인증메모 안내 문구 */
+      function createDefaultCoreQuests() {
+        return {
+          usher: { num: 2, icon: '🤝', title: '안내', desc: '예배실 입구 환영·안내 섬김 (승인 요청)', memoPlaceholder: '' },
+          bible: { num: 4, icon: '📖', title: '성경읽기', desc: '주간 성경 통독·묵상 인증 (승인 요청)', memoPlaceholder: '' },
+          prayer: { num: 5, icon: '🙏', title: '대표기도', desc: '주일 예배 대표기도 섬김 (승인 요청)', memoPlaceholder: '' },
+          quiz: { num: 6, icon: '🧠', title: '말씀퀴즈 (2부 12:20~12:30)', desc: '모든 문제 정답 시 만나 지급', memoPlaceholder: '' },
+          memory: { num: 7, icon: '✍️', title: '암송 입력', desc: '85% 이상 즉시 지급', memoPlaceholder: '' },
+          saturday: { num: 8, icon: '⛪', title: '토요모임출석', desc: '토요일 청소년부 모임·기도회 참석 (승인 요청)', memoPlaceholder: '' },
+          praise: { num: 9, icon: '🎸', title: '찬양섬김', desc: '찬양팀·반주·음향·PPT 섬김 (승인 요청)', memoPlaceholder: '' }
+        };
+      }
+
       function createDefaultState() {
         const today = todayStr();
         return {
@@ -893,6 +932,8 @@
             quizTimeLimitOn: false,
             activeEventType: 'festival2027', // 'festival2027' | 'ox_mini' | 'bingo_only' | 'name_quiz_only'
             activeEventRoundId: '2027-01-03',
+            reqMemoPlaceholder: '예: 1부 예배 입구 안내 섬겼습니다! / 창세기 1~5장 읽었습니다',
+            coreQuests: createDefaultCoreQuests(),
             rewards: {
               attendance: 20,
               usher: 15,
@@ -915,9 +956,9 @@
               text: '강하고 담대하라 두려워하지 말며 놀라지 말라 네가 어디로 가든지 네 하나님 여호와가 너와 함께 하느니라'
             },
             specialQuests: [
-              { id: 'SQ_OFFERING', title: '봉헌자 섬김', icon: '🎁', manna: 15, desc: '예배 시간 봉헌 위원으로 섬기기' },
-              { id: 'SQ_FRIDAY', title: '금요심야기도회', icon: '🌙', manna: 30, desc: '금요심야기도회 참석 인증' },
-              { id: 'SQ_DAWN', title: '새벽기도 참석', icon: '🌅', manna: 40, desc: '새벽기도회 참여 인증' }
+              { id: 'SQ_OFFERING', title: '봉헌자 섬김', icon: '🎁', manna: 15, desc: '예배 시간 봉헌 위원으로 섬기기', memoPlaceholder: '' },
+              { id: 'SQ_FRIDAY', title: '금요심야기도회', icon: '🌙', manna: 30, desc: '금요심야기도회 참석 인증', memoPlaceholder: '' },
+              { id: 'SQ_DAWN', title: '새벽기도 참석', icon: '🌅', manna: 40, desc: '새벽기도회 참여 인증', memoPlaceholder: '' }
             ],
             eventContent: createDefaultEventContent(),
             supabase: { url: '', anonKey: '' }
@@ -939,6 +980,7 @@
               manna: 25,
               memo: '1부 예배 대표기도 섬겼습니다!',
               status: 'pending',
+              sundayDate: today,
               createdAt: today + ' 11:20',
               reviewedBy: null,
               reviewedAt: null
@@ -978,6 +1020,28 @@
         if (!s.settings.chargeConfig) s.settings.chargeConfig = def.settings.chargeConfig;
         if (!s.settings.memoryVerse) s.settings.memoryVerse = def.settings.memoryVerse;
         if (!Array.isArray(s.settings.specialQuests)) s.settings.specialQuests = def.settings.specialQuests;
+        if (typeof s.settings.reqMemoPlaceholder !== 'string') {
+          s.settings.reqMemoPlaceholder = def.settings.reqMemoPlaceholder;
+        }
+        const defCq = createDefaultCoreQuests();
+        if (!s.settings.coreQuests || typeof s.settings.coreQuests !== 'object') {
+          s.settings.coreQuests = defCq;
+        } else {
+          Object.keys(defCq).forEach(function (k) {
+            const cur = s.settings.coreQuests[k];
+            if (!cur || typeof cur !== 'object') {
+              s.settings.coreQuests[k] = defCq[k];
+            } else {
+              s.settings.coreQuests[k] = Object.assign({}, defCq[k], cur, {
+                num: defCq[k].num,
+                icon: cur.icon || defCq[k].icon,
+                title: cur.title || defCq[k].title,
+                desc: typeof cur.desc === 'string' ? cur.desc : defCq[k].desc,
+                memoPlaceholder: typeof cur.memoPlaceholder === 'string' ? cur.memoPlaceholder : ''
+              });
+            }
+          });
+        }
         if (!s.settings.sundayDate) s.settings.sundayDate = todayStr();
         if (!s.settings.attendanceCode) s.settings.attendanceCode = '2027';
         if (!s.settings.activeEventType) s.settings.activeEventType = 'festival2027';
@@ -1365,6 +1429,60 @@
             else localStorage.setItem(CHARGE_KEY, JSON.stringify(obj));
           } catch (e) {}
         },
+        getChargeElapsedMs: function (ch) {
+          if (!ch) return 0;
+          if (typeof ch.accumulatedMs !== 'number') {
+            return Math.max(0, Date.now() - (ch.startedAt || Date.now()) + (ch.bonusMs || 0));
+          }
+          const runningDelta = ch.lastTickAt ? Math.max(0, Date.now() - ch.lastTickAt) : 0;
+          return Math.max(0, ch.accumulatedMs + runningDelta);
+        },
+        startCharge: function (user, isBatteryVerified) {
+          const st = {
+            userId: user.id,
+            accumulatedMs: 0,
+            lastTickAt: Date.now(),
+            pausedReason: null,
+            bgLeaveCount: 0,
+            unplugCount: 0,
+            batterySupported: Boolean(batterySupported),
+            batteryVerified: Boolean(isBatteryVerified),
+            sleepMode: false
+          };
+          this.setChargeState(st);
+          return st;
+        },
+        pauseCharge: function (userId, reason) {
+          const ch = this.getChargeState(userId);
+          if (!ch) return null;
+          if (typeof ch.accumulatedMs !== 'number') {
+            ch.accumulatedMs = Math.max(0, Date.now() - (ch.startedAt || Date.now()) + (ch.bonusMs || 0));
+            ch.lastTickAt = Date.now();
+          }
+          if (ch.lastTickAt !== null) {
+            ch.accumulatedMs += Math.max(0, Date.now() - ch.lastTickAt);
+            ch.lastTickAt = null;
+          }
+          ch.pausedReason = reason || 'background';
+          if (reason === 'background') ch.bgLeaveCount = (ch.bgLeaveCount || 0) + 1;
+          if (reason === 'unplugged') ch.unplugCount = (ch.unplugCount || 0) + 1;
+          this.setChargeState(ch);
+          return ch;
+        },
+        resumeCharge: function (userId) {
+          const ch = this.getChargeState(userId);
+          if (!ch) return null;
+          if (typeof ch.accumulatedMs !== 'number') {
+            ch.accumulatedMs = Math.max(0, Date.now() - (ch.startedAt || Date.now()) + (ch.bonusMs || 0));
+          }
+          if (ch.lastTickAt === null) ch.lastTickAt = Date.now();
+          ch.pausedReason = null;
+          if (batterySupported && batteryObj && batteryObj.charging) {
+            ch.batteryVerified = true;
+          }
+          this.setChargeState(ch);
+          return ch;
+        },
         calcChargeManna: function (elapsedMs) {
           const cfg = Store.state.settings.chargeConfig;
           const mins = Math.floor(elapsedMs / 60000);
@@ -1374,18 +1492,41 @@
             manna: Math.min(Number(cfg.maxManna || 60), raw)
           };
         },
+        /* 이번 주(또는 대기중) 동일 퀘스트 중복 신청 여부 확인 */
+        getActiveRequestForQuest: function (studentId, questId) {
+          if (!studentId || !questId) return null;
+          const dateKey = Store.state.settings.sundayDate || todayStr();
+          return Store.state.requests.find(function (r) {
+            if (r.studentId !== studentId || r.questId !== questId) return false;
+            if (r.status === 'rejected') return false;
+            if (r.status === 'pending') return true;
+            const reqDate = r.sundayDate || String(r.createdAt || '').slice(0, 10);
+            return reqDate === dateKey;
+          }) || null;
+        },
         getQuestMeta: function (questId) {
           const r = Store.state.settings.rewards;
-          const coreMap = {
-            usher: { title: '안내', icon: '🤝', manna: r.usher, desc: '예배실 입구 환영·안내 섬김' },
-            bible: { title: '성경읽기', icon: '📖', manna: r.bible, desc: '주간 성경 통독·묵상 인증' },
-            prayer: { title: '대표기도', icon: '🙏', manna: r.prayer, desc: '주일 예배 대표기도 섬김' },
-            saturday: { title: '토요모임출석', icon: '⛪', manna: r.saturday, desc: '토요일 청소년부 모임·기도회 참석' },
-            praise: { title: '찬양섬김', icon: '🎸', manna: r.praise, desc: '찬양팀·반주·음향·PPT 섬김' }
-          };
-          if (coreMap[questId]) return coreMap[questId];
+          const cq = Store.state.settings.coreQuests || createDefaultCoreQuests();
+          if (cq[questId] && ['usher', 'bible', 'prayer', 'saturday', 'praise'].indexOf(questId) !== -1) {
+            const c = cq[questId];
+            return {
+              title: c.title,
+              icon: c.icon || '✨',
+              manna: Number(r[questId] || 0),
+              desc: c.desc || '',
+              memoPlaceholder: c.memoPlaceholder || ''
+            };
+          }
           const sq = (Store.state.settings.specialQuests || []).find(function (x) { return x.id === questId; });
-          if (sq) return { title: sq.title, icon: sq.icon || '🌟', manna: Number(sq.manna || 0), desc: sq.desc || '' };
+          if (sq) {
+            return {
+              title: sq.title,
+              icon: sq.icon || '🌟',
+              manna: Number(sq.manna || 0),
+              desc: sq.desc || '',
+              memoPlaceholder: sq.memoPlaceholder || ''
+            };
+          }
           return null;
         }
       };
@@ -1566,28 +1707,60 @@
               '<span class="badge" style="background:rgba(255,255,255,0.2);color:#fff;">📅 ' + escapeHtml(dateKey) + ' 주일</span>' +
               '<span class="badge" style="background:rgba(255,255,255,0.2);color:#fff;">1부 11:30 · 2부 12:20</span>' +
             '</div>' +
-            '<h2 style="margin:4px 0 6px;font-size:20px;font-weight:900;">천국 상금 퀘스트</h2>' +
-            (user
-              ? (isStudent
-                  ? '<div class="flex-between mt-3" style="background:rgba(255,255,255,0.14);padding:12px 14px;border-radius:14px;">' +
-                      '<div>' +
-                        '<div style="font-size:12px;opacity:0.85;">' + escapeHtml(user.name) + ' (' + escapeHtml((Logic.getGroup(user.groupId) || { name: '미배정' }).name) + ')</div>' +
-                        '<div style="font-size:22px;font-weight:900;">🪙 ' + myManna.toLocaleString() + ' 만나</div>' +
-                      '</div>' +
-                      '<button type="button" class="btn btn-sm" style="background:#fff;color:var(--primary);" data-action="open-my-ledger">내역 보기</button>' +
-                    '</div>'
-                  : '<div class="flex-between mt-3" style="background:rgba(255,255,255,0.14);padding:12px 14px;border-radius:14px;">' +
-                      '<div>' +
-                        '<div style="font-size:13px;font-weight:800;">' + escapeHtml(user.name) + '님으로 로그인됨</div>' +
-                        '<div style="font-size:12px;opacity:0.85;">승인 대기 요청: ' + Logic.getPendingRequestsFor(user).length + '건</div>' +
-                      '</div>' +
-                      '<button type="button" class="btn btn-sm" style="background:#fff;color:var(--primary);" data-action="go-tab" data-id="settings">관리 설정 →</button>' +
-                    '</div>')
-              : '<div class="flex-between mt-3" style="background:rgba(255,255,255,0.14);padding:12px 14px;border-radius:14px;">' +
-                  '<div style="font-size:12px;">생일(4자리)+전화뒷자리(4자리)로<br/>로그인하고 만나를 쌓아보세요!</div>' +
-                  '<button type="button" class="btn btn-sm" style="background:#fff;color:var(--primary);" data-action="open-login">로그인</button>' +
+            (isStudent
+              ? '<div class="flex-between mt-2">' +
+                  '<div>' +
+                    '<div style="font-size:13px;opacity:0.9;">' + escapeHtml(user.name) + ' (' + escapeHtml(user.grade) + ')님의 누적 만나</div>' +
+                    '<div style="font-size:28px;font-weight:900;letter-spacing:-0.02em;margin-top:2px;">🪙 ' + myManna.toLocaleString() + ' 만나</div>' +
+                  '</div>' +
+                  '<button type="button" class="btn btn-sm" style="background:rgba(255,255,255,0.2);color:#fff;" data-action="open-my-ledger">내역 보기 →</button>' +
+                '</div>'
+              : '<div class="flex-between mt-2">' +
+                  '<div>' +
+                    '<div style="font-size:17px;font-weight:900;">천국 상금 퀘스트 · 만나 허브</div>' +
+                    '<div style="font-size:12px;opacity:0.9;margin-top:3px;">' + (user ? (escapeHtml(user.name) + '님으로 관리 접속 중입니다.') : '로그인 후 퀘스트에 참여하고 만나를 적립하세요!') + '</div>' +
+                  '</div>' +
+                  (!user ? '<button type="button" class="btn btn-sm" style="background:#fff;color:var(--primary);" data-action="open-login">로그인</button>' : '') +
                 '</div>') +
           '</section>';
+
+        const cq = s.coreQuests || createDefaultCoreQuests();
+        const quizTotalCount = Store.state.quizzes.length;
+        const quizFullReward = quizTotalCount * Number(r.quizPerQuestion || 10);
+
+        const reqBtnInfo = function (qId) {
+          const activeReq = isStudent ? Logic.getActiveRequestForQuest(user.id, qId) : null;
+          if (!activeReq) return { text: '승인 요청', cls: 'btn-primary' };
+          return {
+            text: activeReq.status === 'approved' ? '승인 완료 ✓' : '신청됨 ✓',
+            cls: 'btn-soft'
+          };
+        };
+
+        const usherBtn = reqBtnInfo('usher');
+        const bibleBtn = reqBtnInfo('bible');
+        const prayerBtn = reqBtnInfo('prayer');
+        const satBtn = reqBtnInfo('saturday');
+        const praiseBtn = reqBtnInfo('praise');
+
+        let chargeSubText = '분당 ' + s.chargeConfig.ratePerMinute + ' 만나 (최소 ' + s.chargeConfig.minMinutes + '분, 최대 ' + s.chargeConfig.maxManna + ' 만나)';
+        let chargeBtnText = '충전 시작';
+        let chargeBtnCls = 'btn-gold';
+        if (chargeRunning) {
+          if (chargeRunning.pausedReason === 'background') {
+            chargeSubText = '⏸️ 다른 앱/백그라운드 이탈로 일시정지됨! 눌러서 재개';
+            chargeBtnText = '일시정지 ⏸️';
+            chargeBtnCls = 'btn-rose';
+          } else if (chargeRunning.pausedReason === 'unplugged') {
+            chargeSubText = '⏸️ 충전기 분리로 일시정지됨! 케이블을 다시 연결하세요';
+            chargeBtnText = '일시정지 ⏸️';
+            chargeBtnCls = 'btn-rose';
+          } else {
+            chargeSubText = (chargeRunning.batteryVerified ? '🔌 실제 충전 감지 중! ' : '🌙 예배 집중 충전 중! ') + '눌러서 절전 대기화면 / 종료';
+            chargeBtnText = '충전중 ⚡';
+            chargeBtnCls = 'btn-emerald';
+          }
+        }
 
         const coreQuests = [
           {
@@ -1600,55 +1773,53 @@
             id: 'attendance'
           },
           {
-            num: 2, icon: '🤝', title: '안내',
-            sub: '예배실 입구 환영·안내 섬김 (승인 요청)',
+            num: 2, icon: escapeHtml(cq.usher.icon), title: escapeHtml(cq.usher.title),
+            sub: escapeHtml(cq.usher.desc),
             reward: '+' + r.usher + ' 만나',
-            btnText: '승인 요청',
-            btnCls: 'btn-primary',
+            btnText: usherBtn.text,
+            btnCls: usherBtn.cls,
             action: 'open-req-modal',
             id: 'usher'
           },
           {
             num: 3, icon: '🔌', title: '예배시간 충전',
-            sub: chargeRunning
-              ? '⚡ 현재 충전 진행 중! 눌러서 확인/종료'
-              : ('분당 ' + s.chargeConfig.ratePerMinute + ' 만나 (최소 ' + s.chargeConfig.minMinutes + '분, 최대 ' + s.chargeConfig.maxManna + ' 만나)'),
+            sub: chargeSubText,
             reward: '시간 비례',
-            btnText: chargeRunning ? '충전중 ⚡' : '충전 시작',
-            btnCls: chargeRunning ? 'btn-emerald' : 'btn-gold',
+            btnText: chargeBtnText,
+            btnCls: chargeBtnCls,
             action: 'open-charge-modal',
             id: 'charge'
           },
           {
-            num: 4, icon: '📖', title: '성경읽기',
-            sub: '주간 성경 통독·묵상 인증 (승인 요청)',
+            num: 4, icon: escapeHtml(cq.bible.icon), title: escapeHtml(cq.bible.title),
+            sub: escapeHtml(cq.bible.desc),
             reward: '+' + r.bible + ' 만나',
-            btnText: '승인 요청',
-            btnCls: 'btn-primary',
+            btnText: bibleBtn.text,
+            btnCls: bibleBtn.cls,
             action: 'open-req-modal',
             id: 'bible'
           },
           {
-            num: 5, icon: '🙏', title: '대표기도',
-            sub: '주일 예배 대표기도 섬김 (승인 요청)',
+            num: 5, icon: escapeHtml(cq.prayer.icon), title: escapeHtml(cq.prayer.title),
+            sub: escapeHtml(cq.prayer.desc),
             reward: '+' + r.prayer + ' 만나',
-            btnText: '승인 요청',
-            btnCls: 'btn-primary',
+            btnText: prayerBtn.text,
+            btnCls: prayerBtn.cls,
             action: 'open-req-modal',
             id: 'prayer'
           },
           {
-            num: 6, icon: '🧠', title: '말씀퀴즈 (2부 12:20~12:30)',
-            sub: quizDone ? '이번 주 2부 퀴즈 완료!' : ('총 ' + Store.state.quizzes.length + '문제 · 문제당 +' + r.quizPerQuestion + ' 만나'),
-            reward: '최대 +' + (Store.state.quizzes.length * r.quizPerQuestion) + ' 만나',
-            btnText: quizDone ? '완료 ✓' : '퀴즈 풀기',
+            num: 6, icon: escapeHtml(cq.quiz.icon), title: escapeHtml(cq.quiz.title),
+            sub: quizDone ? '이번 주 퀴즈 만점 완료! (눌러서 정답 보기)' : (escapeHtml(cq.quiz.desc) + ' · 총 ' + quizTotalCount + '문제'),
+            reward: '+' + quizFullReward + ' 만나',
+            btnText: quizDone ? '정답 보기' : '퀴즈 풀기',
             btnCls: quizDone ? 'btn-soft' : 'btn-primary',
             action: 'open-quiz-modal',
             id: 'quiz'
           },
           {
-            num: 7, icon: '✍️', title: '암송 입력',
-            sub: memDone ? '이번 주 암송 챌린지 완료!' : (escapeHtml(s.memoryVerse.ref) + ' (85% 이상 즉시 지급)'),
+            num: 7, icon: escapeHtml(cq.memory.icon), title: escapeHtml(cq.memory.title),
+            sub: escapeHtml(s.memoryVerse.ref) + ' · ' + escapeHtml(cq.memory.desc),
             reward: '+' + r.memory + ' 만나',
             btnText: memDone ? '완료 ✓' : '암송 도전',
             btnCls: memDone ? 'btn-soft' : 'btn-primary',
@@ -1656,20 +1827,20 @@
             id: 'memory'
           },
           {
-            num: 8, icon: '⛪', title: '토요모임출석',
-            sub: '토요일 청소년부 모임·기도회 참석 (승인 요청)',
+            num: 8, icon: escapeHtml(cq.saturday.icon), title: escapeHtml(cq.saturday.title),
+            sub: escapeHtml(cq.saturday.desc),
             reward: '+' + r.saturday + ' 만나',
-            btnText: '승인 요청',
-            btnCls: 'btn-primary',
+            btnText: satBtn.text,
+            btnCls: satBtn.cls,
             action: 'open-req-modal',
             id: 'saturday'
           },
           {
-            num: 9, icon: '🎸', title: '찬양섬김',
-            sub: '찬양팀·반주·음향·PPT 섬김 (승인 요청)',
+            num: 9, icon: escapeHtml(cq.praise.icon), title: escapeHtml(cq.praise.title),
+            sub: escapeHtml(cq.praise.desc),
             reward: '+' + r.praise + ' 만나',
-            btnText: '승인 요청',
-            btnCls: 'btn-primary',
+            btnText: praiseBtn.text,
+            btnCls: praiseBtn.cls,
             action: 'open-req-modal',
             id: 'praise'
           }
@@ -1703,6 +1874,9 @@
           ? '<div class="section-title mt-3"><span>✨ 추가 특별 퀘스트</span><span class="badge b-gold">승인 지급</span></div>' +
             '<div class="stack">' +
               specials.map(function (sq) {
+                const sqReq = isStudent ? Logic.getActiveRequestForQuest(user.id, sq.id) : null;
+                const sqBtnText = sqReq ? (sqReq.status === 'approved' ? '승인 완료 ✓' : '신청됨 ✓') : '승인 요청';
+                const sqBtnCls = sqReq ? 'btn-soft' : 'btn-primary-soft';
                 return (
                   '<div class="quest-card">' +
                     '<div class="quest-left">' +
@@ -1713,7 +1887,7 @@
                         '<div class="mt-2"><span class="badge b-gold">🪙 +' + Number(sq.manna || 0) + ' 만나</span></div>' +
                       '</div>' +
                     '</div>' +
-                    '<button type="button" class="btn btn-sm btn-primary-soft" style="flex-shrink:0;" data-action="open-req-modal" data-id="' + escapeHtml(sq.id) + '">승인 요청</button>' +
+                    '<button type="button" class="btn btn-sm ' + sqBtnCls + '" style="flex-shrink:0;" data-action="open-req-modal" data-id="' + escapeHtml(sq.id) + '">' + sqBtnText + '</button>' +
                   '</div>'
                 );
               }).join('') +
@@ -2326,6 +2500,8 @@
         const s = Store.state.settings;
         const r = s.rewards;
         const c = s.chargeConfig;
+        const cq = s.coreQuests || createDefaultCoreQuests();
+        const editableCoreKeys = ['usher', 'bible', 'prayer', 'quiz', 'memory', 'saturday', 'praise'];
         const specials = s.specialQuests || [];
         const students = Logic.getStudents();
 
@@ -2335,13 +2511,13 @@
             '<form data-action="save-rewards" class="stack">' +
               '<div class="grid-2">' +
                 '<div><label class="field-label">1. QR 출석</label><input name="attendance" type="number" class="input" value="' + r.attendance + '" required /></div>' +
-                '<div><label class="field-label">2. 안내</label><input name="usher" type="number" class="input" value="' + r.usher + '" required /></div>' +
-                '<div><label class="field-label">4. 성경읽기</label><input name="bible" type="number" class="input" value="' + r.bible + '" required /></div>' +
-                '<div><label class="field-label">5. 대표기도</label><input name="prayer" type="number" class="input" value="' + r.prayer + '" required /></div>' +
-                '<div><label class="field-label">6. 말씀퀴즈 (문제당)</label><input name="quizPerQuestion" type="number" class="input" value="' + r.quizPerQuestion + '" required /></div>' +
-                '<div><label class="field-label">7. 암송 입력</label><input name="memory" type="number" class="input" value="' + r.memory + '" required /></div>' +
-                '<div><label class="field-label">8. 토요모임출석</label><input name="saturday" type="number" class="input" value="' + r.saturday + '" required /></div>' +
-                '<div><label class="field-label">9. 찬양섬김</label><input name="praise" type="number" class="input" value="' + r.praise + '" required /></div>' +
+                '<div><label class="field-label">2. ' + escapeHtml(cq.usher.title) + '</label><input name="usher" type="number" class="input" value="' + r.usher + '" required /></div>' +
+                '<div><label class="field-label">4. ' + escapeHtml(cq.bible.title) + '</label><input name="bible" type="number" class="input" value="' + r.bible + '" required /></div>' +
+                '<div><label class="field-label">5. ' + escapeHtml(cq.prayer.title) + '</label><input name="prayer" type="number" class="input" value="' + r.prayer + '" required /></div>' +
+                '<div><label class="field-label">6. 말씀퀴즈 (문제당 · 만점시 지급)</label><input name="quizPerQuestion" type="number" class="input" value="' + r.quizPerQuestion + '" required /></div>' +
+                '<div><label class="field-label">7. ' + escapeHtml(cq.memory.title) + '</label><input name="memory" type="number" class="input" value="' + r.memory + '" required /></div>' +
+                '<div><label class="field-label">8. ' + escapeHtml(cq.saturday.title) + '</label><input name="saturday" type="number" class="input" value="' + r.saturday + '" required /></div>' +
+                '<div><label class="field-label">9. ' + escapeHtml(cq.praise.title) + '</label><input name="praise" type="number" class="input" value="' + r.praise + '" required /></div>' +
                 '<div><label class="field-label">금주 이벤트 완료</label><input name="eventComplete" type="number" class="input" value="' + r.eventComplete + '" required /></div>' +
                 '<div><label class="field-label">빙고 칸당 만나</label><input name="bingoCell" type="number" class="input" value="' + r.bingoCell + '" required /></div>' +
               '</div>' +
@@ -2358,6 +2534,33 @@
           '</div>' +
 
           '<div class="card">' +
+            '<div class="section-title"><span>✏️ 핵심 퀘스트 내용 & 인증메모 문구 수정</span></div>' +
+            '<form data-action="save-req-memo-placeholder" class="row-card stack mb-3">' +
+              '<div>' +
+                '<label class="field-label">📝 승인 요청 [인증메모 (선택)] 기본 안내 문구</label>' +
+                '<input name="reqMemoPlaceholder" type="text" class="input" value="' + escapeHtml(s.reqMemoPlaceholder || '') + '" placeholder="예: 1부 예배 입구 안내 섬겼습니다! / 창세기 1~5장 읽었습니다" required />' +
+              '</div>' +
+              '<button type="submit" class="btn btn-xs btn-primary">기본 인증메모 문구 저장</button>' +
+            '</form>' +
+            '<p class="text-xs text-muted mb-2">2, 4, 5, 6, 7, 8, 9번 퀘스트의 이름·설명·아이콘과 개별 인증메모 안내 문구를 수정할 수 있습니다.</p>' +
+            '<div class="stack">' +
+              editableCoreKeys.map(function (k) {
+                const item = cq[k];
+                return (
+                  '<div class="row-card flex-between">' +
+                    '<div style="min-width:0;">' +
+                      '<div class="text-sm" style="font-weight:800;">' + item.num + '. ' + escapeHtml(item.icon) + ' ' + escapeHtml(item.title) + '</div>' +
+                      '<div class="text-xs text-muted">' + escapeHtml(item.desc) + '</div>' +
+                      (item.memoPlaceholder ? '<div class="text-xs" style="color:var(--primary);margin-top:2px;">📝 메모 힌트: ' + escapeHtml(item.memoPlaceholder) + '</div>' : '') +
+                    '</div>' +
+                    '<button type="button" class="btn btn-xs btn-soft" style="flex-shrink:0;" data-action="open-core-quest-modal" data-id="' + k + '">수정</button>' +
+                  '</div>'
+                );
+              }).join('') +
+            '</div>' +
+          '</div>' +
+
+          '<div class="card">' +
             '<div class="section-title"><span>✨ 추가 특별 퀘스트 관리</span></div>' +
             '<div class="stack mb-3">' +
               specials.map(function (sq) {
@@ -2366,6 +2569,7 @@
                     '<div>' +
                       '<div class="text-sm" style="font-weight:800;">' + escapeHtml(sq.icon || '🌟') + ' ' + escapeHtml(sq.title) + ' <span class="badge b-gold">+' + Number(sq.manna || 0) + '</span></div>' +
                       '<div class="text-xs text-muted">' + escapeHtml(sq.desc || '') + '</div>' +
+                      (sq.memoPlaceholder ? '<div class="text-xs" style="color:var(--primary);margin-top:2px;">📝 메모 힌트: ' + escapeHtml(sq.memoPlaceholder) + '</div>' : '') +
                     '</div>' +
                     '<div class="flex-wrap">' +
                       '<button type="button" class="btn btn-xs btn-soft" data-action="open-special-quest-modal" data-id="' + escapeHtml(sq.id) + '">수정</button>' +
@@ -2382,6 +2586,7 @@
                 '<input name="manna" type="number" class="input" placeholder="만나 금액" value="20" required />' +
               '</div>' +
               '<input name="desc" type="text" class="input" placeholder="짧은 설명" />' +
+              '<input name="memoPlaceholder" type="text" class="input" placeholder="인증메모 안내 문구 (선택, 비우면 기본 문구 사용)" />' +
               '<button type="submit" class="btn btn-primary-soft btn-block">+ 특별 퀘스트 추가</button>' +
             '</form>' +
           '</div>' +
@@ -2764,6 +2969,32 @@
         const meta = Logic.getQuestMeta(questId);
         if (!meta) return;
 
+        /* 이미 신청된 퀘스트를 다시 누른 경우 안내 모달 표시 */
+        const existingReq = Logic.getActiveRequestForQuest(user.id, questId);
+        if (existingReq) {
+          showToast('이미 신청되었습니다.', 'info');
+          const isApproved = existingReq.status === 'approved';
+          const alreadyBody =
+            '<div style="text-align:center;padding:10px 0;">' +
+              '<div style="font-size:46px;margin-bottom:8px;">' + (isApproved ? '✅' : '⏳') + '</div>' +
+              '<h4 style="margin:0 0 8px;font-size:18px;color:var(--primary);">이미 신청되었습니다.</h4>' +
+              '<div class="row-card stack" style="text-align:left;margin-top:12px;">' +
+                '<div class="flex-between">' +
+                  '<strong class="text-sm">' + escapeHtml(meta.icon) + ' ' + escapeHtml(meta.title) + '</strong>' +
+                  '<span class="badge ' + (isApproved ? 'b-emerald' : 'b-gold') + '">' + (isApproved ? '승인 완료 (+' + existingReq.manna + ' 만나)' : '승인 대기중') + '</span>' +
+                '</div>' +
+                '<div class="text-xs text-muted">신청 시각: ' + escapeHtml(existingReq.createdAt || '') + '</div>' +
+                (existingReq.memo ? '<div class="text-xs">📝 ' + escapeHtml(existingReq.memo) + '</div>' : '') +
+              '</div>' +
+            '</div>';
+          openModal('ℹ️ 승인 요청 안내', alreadyBody, '<button type="button" class="btn btn-primary" data-action="close-modal">확인</button>');
+          return;
+        }
+
+        const memoHint = (meta.memoPlaceholder && meta.memoPlaceholder.trim())
+          ? meta.memoPlaceholder.trim()
+          : (Store.state.settings.reqMemoPlaceholder || '인증 내용을 간단히 적어주세요.');
+
         const body =
           '<form id="req-form" data-action="submit-quest-req" data-id="' + escapeHtml(questId) + '" class="stack">' +
             '<div class="row-card flex-between">' +
@@ -2772,7 +3003,7 @@
             '</div>' +
             '<div>' +
               '<label class="field-label">인증 메모 (선택)</label>' +
-              '<textarea name="memo" class="textarea" rows="3" placeholder="예: 1부 예배 입구 안내 섬겼습니다! / 창세기 1~5장 읽었습니다"></textarea>' +
+              '<textarea name="memo" class="textarea" rows="3" placeholder="' + escapeHtml(memoHint) + '"></textarea>' +
             '</div>' +
             '<p class="text-xs text-muted" style="margin:0;">요청을 보내면 담당선생님과 부장님 알림함에 즉시 전달되며, 승인 시 만나가 지급됩니다.</p>' +
           '</form>';
@@ -2784,75 +3015,308 @@
         openModal('✨ 만나 승인 요청', body, foot);
       }
 
+      function formatChargeElapsed(ms) {
+        const totalSec = Math.max(0, Math.floor(ms / 1000));
+        const m = String(Math.floor(totalSec / 60)).padStart(2, '0');
+        const s = String(totalSec % 60).padStart(2, '0');
+        return m + ':' + s;
+      }
+
+      /* 화면 꺼짐 방지 (Screen Wake Lock API · 안드로이드/iOS 16.4+ 공통) */
+      async function requestWakeLock() {
+        try {
+          if ('wakeLock' in navigator && !document.hidden) {
+            if (wakeLockSentinel) return;
+            wakeLockSentinel = await navigator.wakeLock.request('screen');
+            wakeLockSentinel.addEventListener('release', function () {
+              wakeLockSentinel = null;
+            });
+          }
+        } catch (e) {}
+      }
+
+      function releaseWakeLock() {
+        try {
+          if (wakeLockSentinel) {
+            wakeLockSentinel.release();
+            wakeLockSentinel = null;
+          }
+        } catch (e) {}
+      }
+
+      /* 실제 배터리 충전 상태 감시 (지원 기기 자동 전환 · 케이블 분리 일시정지) */
+      function initBatteryMonitor() {
+        if (!navigator.getBattery || batteryInitStarted) return;
+        batteryInitStarted = true;
+        try {
+          navigator.getBattery().then(function (bat) {
+            batteryObj = bat;
+            batterySupported = true;
+            bat.addEventListener('chargingchange', handleBatteryChange);
+            handleBatteryChange();
+          }).catch(function () {
+            batterySupported = false;
+          });
+        } catch (e) {
+          batterySupported = false;
+        }
+      }
+
+      function handleBatteryChange() {
+        if (!batterySupported || !batteryObj) return;
+        const user = Logic.getCurrentUser();
+        if (!user || user.role !== 'student') return;
+        const ch = Logic.getChargeState(user.id);
+        const isPlugged = Boolean(batteryObj.charging);
+
+        if (isPlugged) {
+          // 충전 대기 팝업이 열려 있으면 케이블 연결 즉시 자동 충전 시작
+          if (!ch && document.getElementById('charge-intro-marker')) {
+            Logic.startCharge(user, true);
+            requestWakeLock();
+            showToast('🔌 충전기 연결 감지! 자동으로 예배시간 충전이 시작되었습니다.');
+            renderApp();
+            openChargeModal();
+            return;
+          }
+          // 케이블 분리로 일시정지된 상태에서 다시 꽂으면 자동 재개
+          if (ch && ch.pausedReason === 'unplugged' && !document.hidden) {
+            Logic.resumeCharge(user.id);
+            requestWakeLock();
+            showToast('🔌 충전기가 다시 연결되어 충전이 이어집니다!');
+            if (ch.sleepMode) renderSleepOverlay();
+            else if (document.getElementById('charge-live-time')) openChargeModal();
+            renderApp();
+            return;
+          }
+          if (ch && !ch.batteryVerified) {
+            ch.batteryVerified = true;
+            Logic.setChargeState(ch);
+            if (ch.sleepMode) renderSleepOverlay();
+            else if (document.getElementById('charge-live-time')) openChargeModal();
+          }
+        } else {
+          // 실제 충전 감지 상태에서 케이블이 뽑히면 즉시 일시정지
+          if (ch && ch.batteryVerified && ch.lastTickAt !== null) {
+            Logic.pauseCharge(user.id, 'unplugged');
+            showToast('⚠️ 충전기 연결이 끊어져 타이머가 일시정지되었습니다.', 'error');
+            if (ch.sleepMode) renderSleepOverlay();
+            else if (document.getElementById('charge-live-time')) openChargeModal();
+            renderApp();
+          }
+        }
+      }
+
+      /* 예배 절전 대기화면 (OLED 블랙 화면 · 백그라운드 이탈 차단과 함께 작동) */
+      function closeSleepOverlay() {
+        if (sleepInterval) { clearInterval(sleepInterval); sleepInterval = null; }
+        const root = document.getElementById('sleep-overlay-root');
+        if (root) root.innerHTML = '';
+      }
+
+      function renderSleepOverlay() {
+        const user = Logic.getCurrentUser();
+        const root = document.getElementById('sleep-overlay-root');
+        if (!user || !root) { closeSleepOverlay(); return; }
+        const ch = Logic.getChargeState(user.id);
+        if (!ch) { closeSleepOverlay(); return; }
+
+        if (sleepInterval) { clearInterval(sleepInterval); sleepInterval = null; }
+        const elapsed = Logic.getChargeElapsedMs(ch);
+        const calc = Logic.calcChargeManna(elapsed);
+        const isPaused = ch.lastTickAt === null;
+
+        let statusHtml = ch.batteryVerified
+          ? '<span class="badge" style="background:rgba(16,185,129,0.2);color:#6ee7b7;">🔌 실제 충전 감지 · 절전 대기중</span>'
+          : '<span class="badge" style="background:rgba(99,102,241,0.25);color:#c7d2fe;">🌙 예배 집중 절전 대기화면</span>';
+        if (ch.pausedReason === 'background') {
+          statusHtml = '<span class="badge" style="background:rgba(225,29,72,0.28);color:#fda4af;">⏸️ 다른 앱/백그라운드 이탈로 일시정지됨</span>';
+        } else if (ch.pausedReason === 'unplugged') {
+          statusHtml = '<span class="badge" style="background:rgba(225,29,72,0.28);color:#fda4af;">⏸️ 충전기 분리로 일시정지됨</span>';
+        }
+
+        root.innerHTML =
+          '<div class="sleep-overlay">' +
+            '<div style="width:100%;max-width:420px;">' +
+              '<div class="mb-2">' + statusHtml + '</div>' +
+              '<div class="text-xs sleep-dim">화면이 어둡게 유지되며 충전 시간이 계속 적립됩니다</div>' +
+            '</div>' +
+            '<div>' +
+              '<div id="sleep-live-time" class="font-mono" style="font-size:64px;font-weight:900;letter-spacing:0.04em;color:' + (isPaused ? '#fb7185' : '#f8fafc') + ';line-height:1.1;">' + formatChargeElapsed(elapsed) + '</div>' +
+              '<div id="sleep-live-manna" style="font-size:17px;font-weight:800;color:#fbbf24;margin-top:10px;">🪙 예상 획득: +' + calc.manna + ' 만나 (' + calc.minutes + '분)</div>' +
+              ((ch.bgLeaveCount || 0) > 0
+                ? '<div class="text-xs" style="color:#fda4af;margin-top:8px;">⚠️ 백그라운드 이탈 감지 ' + ch.bgLeaveCount + '회 (이탈 시간 미인정)</div>'
+                : '<div class="text-xs sleep-dim" style="margin-top:8px;">🚫 다른 앱(카톡·유튜브 등) 실행 시 타이머 즉시 정지</div>') +
+            '</div>' +
+            '<div class="stack" style="width:100%;max-width:340px;">' +
+              (isPaused
+                ? '<button type="button" class="btn btn-emerald btn-block" data-action="charge-resume">▶️ 이어서 충전하기</button>'
+                : '') +
+              '<button type="button" class="btn btn-block" style="background:rgba(255,255,255,0.12);color:#e2e8f0;" data-action="exit-sleep-mode">🔓 대기화면 해제 (확인·종료)</button>' +
+            '</div>' +
+          '</div>';
+
+        if (!isPaused) {
+          requestWakeLock();
+          sleepInterval = setInterval(function () {
+            const cur = Logic.getChargeState(user.id);
+            const tEl = document.getElementById('sleep-live-time');
+            const mEl = document.getElementById('sleep-live-manna');
+            if (!cur || cur.lastTickAt === null || !tEl || !mEl) {
+              if (sleepInterval) { clearInterval(sleepInterval); sleepInterval = null; }
+              return;
+            }
+            const elMs = Logic.getChargeElapsedMs(cur);
+            const c = Logic.calcChargeManna(elMs);
+            tEl.textContent = formatChargeElapsed(elMs);
+            mEl.textContent = '🪙 예상 획득: +' + c.manna + ' 만나 (' + c.minutes + '분)';
+          }, 1000);
+        }
+      }
+
       function openChargeModal() {
         const user = Logic.getCurrentUser();
-        if (!user) { openLoginModal('예배시간 충전을 위해 먼저 로그인해 주세요.'); return; }
-        if (user.role !== 'student') { showToast('학생 계정에서 예배시간 충전을 이용할 수 있습니다.', 'info'); return; }
+        if (!user) { openLoginModal('예배시간 충전을 시작하려면 먼저 로그인해 주세요.'); return; }
+        if (user.role !== 'student') { showToast('학생 계정으로 로그인해야 충전 기능을 이용할 수 있습니다.', 'info'); return; }
 
+        initBatteryMonitor();
         const cfg = Store.state.settings.chargeConfig;
-        const ch = Logic.getChargeState(user.id);
+        let ch = Logic.getChargeState(user.id);
+
+        // 안드로이드 등 충전 감지 지원 기기에서 이미 충전기가 연결되어 있으면 즉시 충전중으로 자동 전환
+        if (!ch && batterySupported && batteryObj && batteryObj.charging) {
+          ch = Logic.startCharge(user, true);
+          requestWakeLock();
+          showToast('🔌 충전기 연결이 감지되어 자동으로 충전이 시작되었습니다!');
+          renderApp();
+        }
 
         if (!ch) {
+          const isBatReady = batterySupported;
           const body =
-            '<div style="text-align:center;padding:10px 0;">' +
-              '<div style="font-size:48px;margin-bottom:8px;">🔌</div>' +
-              '<h4 style="margin:0 0 8px;">예배시간 스마트폰 충전 퀘스트</h4>' +
-              '<p class="text-xs text-muted mb-3">예배 중 스마트폰을 내려놓고 충전기에 꽂아두면 <strong>분당 ' + cfg.ratePerMinute + ' 만나</strong>가 비례 적립됩니다.<br/>(최소 ' + cfg.minMinutes + '분 이상 · 최대 ' + cfg.maxManna + ' 만나)</p>' +
-              '<div class="row-card text-xs text-muted">충전을 시작한 뒤 브라우저를 닫아도 시간이 유지됩니다.</div>' +
+            '<div id="charge-intro-marker" style="text-align:center;padding:6px 0;">' +
+              '<div style="font-size:46px;margin-bottom:8px;">🔌</div>' +
+              '<h4 style="margin:0 0 8px;font-size:17px;">예배시간 스마트폰 충전 퀘스트</h4>' +
+              '<div class="row-card text-xs mb-3" style="text-align:left;line-height:1.65;">' +
+                '<div><strong>📌 안드로이드·아이폰 공통 공정 규칙</strong></div>' +
+                '<div>• <strong>🌙 예배 절전 대기화면:</strong> 화면을 어둡게 내려두어도 충전 시간이 계속 누적됩니다.</div>' +
+                '<div>• <strong>🚫 다른 앱 실행 차단:</strong> 카톡·유튜브·게임 등 다른 앱으로 넘어가면 타이머가 <strong>즉시 일시정지</strong>되며 백그라운드 시간은 인정되지 않습니다.</div>' +
+                '<div>• 분당 <strong>' + cfg.ratePerMinute + ' 만나</strong> · 최소 <strong>' + cfg.minMinutes + '분</strong> · 최대 <strong>' + cfg.maxManna + ' 만나</strong></div>' +
+              '</div>' +
+              (isBatReady
+                ? '<div class="row-card text-xs" style="background:var(--primary-soft);border-color:var(--primary);color:var(--primary);font-weight:800;">🔌 충전 감지 대기 중: 케이블을 꽂으면 자동으로 충전이 시작됩니다!<br/><span style="font-weight:600;opacity:0.85;">(또는 아래 버튼으로 바로 집중 충전을 시작할 수 있습니다)</span></div>'
+                : '<div class="row-card text-xs text-muted">📱 아이폰·일반 기기 모드: 충전기를 연결한 뒤 아래 <strong>충전 시작하기</strong>를 눌러 절전 대기화면을 켜주세요.</div>') +
             '</div>';
           openModal(
             '🔌 예배시간 충전',
             body,
             '<button type="button" class="btn btn-soft" data-action="close-modal">닫기</button>' +
-            '<button type="button" class="btn btn-emerald" data-action="charge-start">🔌 충전 시작하기</button>'
+            '<button type="button" class="btn btn-gold" data-action="charge-start">⚡ 충전 시작하기</button>'
           );
           return;
         }
 
-        const elapsed = Math.max(0, Date.now() - ch.startedAt + (ch.bonusMs || 0));
-        const calc = Logic.calcChargeManna(elapsed);
-        const mins = Math.floor(elapsed / 60000);
-        const secs = Math.floor((elapsed % 60000) / 1000);
+        if (ch.sleepMode) {
+          ch.sleepMode = false;
+          Logic.setChargeState(ch);
+          closeSleepOverlay();
+        }
+
+        const initElapsed = Logic.getChargeElapsedMs(ch);
+        const initCalc = Logic.calcChargeManna(initElapsed);
+        const isPaused = ch.lastTickAt === null;
+
+        let statusBadge = ch.batteryVerified
+          ? '<div class="badge b-emerald mb-2">🔌 실제 충전기 연결 감지 · 진행 중</div>'
+          : '<div class="badge b-emerald mb-2">⚡ 예배 집중 충전 진행 중</div>';
+        let pauseNotice = '';
+
+        if (ch.pausedReason === 'background') {
+          statusBadge = '<div class="badge b-rose mb-2">⏸️ 다른 앱/백그라운드 이탈로 일시정지됨</div>';
+          pauseNotice = '<div class="row-card text-xs mb-3" style="background:var(--rose-soft);border-color:#fecdd3;color:var(--rose);font-weight:700;">⚠️ 다른 앱(또는 화면 전환) 이탈이 감지되어 타이머가 멈췄습니다. 이탈 중 흐른 시간은 적립되지 않습니다.</div>';
+        } else if (ch.pausedReason === 'unplugged') {
+          statusBadge = '<div class="badge b-rose mb-2">⏸️ 충전기 연결 해제로 일시정지됨</div>';
+          pauseNotice = '<div class="row-card text-xs mb-3" style="background:var(--rose-soft);border-color:#fecdd3;color:var(--rose);font-weight:700;">⚠️ 충전 케이블이 분리되어 타이머가 멈췄습니다. 다시 연결하면 이어서 진행됩니다.</div>';
+        }
 
         const body =
-          '<div style="text-align:center;padding:10px 0;">' +
-            '<div style="font-size:44px;margin-bottom:6px;">⚡</div>' +
-            '<div class="text-xs text-muted">현재 예배시간 충전 경과</div>' +
-            '<div id="charge-live-time" class="font-mono" style="font-size:34px;font-weight:900;color:var(--primary);margin:6px 0;">' +
-              String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0') +
+          '<div style="text-align:center;padding:6px 0;">' +
+            statusBadge +
+            '<div id="charge-live-time" class="font-mono" style="font-size:40px;font-weight:900;color:' + (isPaused ? 'var(--rose)' : 'var(--primary)') + ';margin:6px 0;">' + formatChargeElapsed(initElapsed) + '</div>' +
+            '<div id="charge-live-manna" style="font-size:16px;font-weight:800;color:var(--gold-dark);margin-bottom:12px;">예상 획득: 🪙 +' + initCalc.manna + ' 만나 (' + initCalc.minutes + '분)</div>' +
+            pauseNotice +
+            ((ch.bgLeaveCount || 0) > 0
+              ? '<div class="text-xs mb-2" style="color:var(--rose);font-weight:700;">이탈 감지 기록: ' + ch.bgLeaveCount + '회 (선생님 승인함에 함께 전달)</div>'
+              : '') +
+            '<div class="row-card text-xs text-muted mb-3" style="line-height:1.55;">' +
+              '예배 중에는 아래 <strong>🌙 예배 절전 대기화면</strong>을 켜두세요. 화면 빛 없이 충전 시간이 계속 가며, 다른 앱 실행 시 즉시 정지됩니다.<br/>' +
+              '(최소 ' + cfg.minMinutes + '분 이상 충전 후 종료·신청 가능)' +
             '</div>' +
-            '<div id="charge-live-manna" class="badge b-gold" style="font-size:14px;padding:6px 14px;">예상 적립: +' + calc.manna + ' 만나</div>' +
-            '<p class="text-xs text-muted mt-3">최소 ' + cfg.minMinutes + '분 이상 충전 후 종료하면 승인 요청이 전송됩니다.</p>' +
-            '<div class="grid-2 mt-3">' +
-              '<button type="button" class="btn btn-xs btn-primary-soft" data-action="charge-fastforward">⏩ +10분 테스트 빨리감기</button>' +
-              '<button type="button" class="btn btn-xs btn-rose-soft" data-action="charge-cancel">🗑️ 충전 취소</button>' +
+            '<div class="stack">' +
+              (isPaused
+                ? '<button type="button" class="btn btn-emerald btn-block" data-action="charge-resume">▶️ 이어서 충전하기</button>'
+                : '<button type="button" class="btn btn-dark btn-block" data-action="enter-sleep-mode">🌙 예배 절전 대기화면 켜기</button>') +
+              '<button type="button" class="btn btn-xs btn-rose-soft" data-action="charge-cancel">충전 취소</button>' +
             '</div>' +
           '</div>';
 
         openModal(
-          '⚡ 예배시간 충전 진행 중',
+          '🔌 예배시간 충전 중',
           body,
-          '<button type="button" class="btn btn-soft" data-action="close-modal">닫기 (유지)</button>' +
-          '<button type="button" class="btn btn-emerald" data-action="charge-finish">⏹️ 종료 & 승인 요청</button>'
+          '<button type="button" class="btn btn-soft" data-action="close-modal">창 닫기(유지)</button>' +
+          '<button type="button" class="btn btn-emerald" data-action="charge-finish">종료 & 만나 신청</button>'
         );
 
-        chargeInterval = setInterval(function () {
-          const curCh = Logic.getChargeState(user.id);
-          if (!curCh) { clearInterval(chargeInterval); chargeInterval = null; return; }
-          const ms = Math.max(0, Date.now() - curCh.startedAt + (curCh.bonusMs || 0));
-          const c = Logic.calcChargeManna(ms);
-          const m = Math.floor(ms / 60000);
-          const sec = Math.floor((ms % 60000) / 1000);
-          const tEl = document.getElementById('charge-live-time');
-          const mEl = document.getElementById('charge-live-manna');
-          if (tEl) tEl.textContent = String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
-          if (mEl) mEl.textContent = '예상 적립: +' + c.manna + ' 만나';
-        }, 1000);
+        if (!isPaused) {
+          requestWakeLock();
+          chargeInterval = setInterval(function () {
+            const cur = Logic.getChargeState(user.id);
+            const timeEl = document.getElementById('charge-live-time');
+            const mannaEl = document.getElementById('charge-live-manna');
+            if (!cur || cur.lastTickAt === null || !timeEl || !mannaEl) {
+              if (chargeInterval) { clearInterval(chargeInterval); chargeInterval = null; }
+              return;
+            }
+            const elMs = Logic.getChargeElapsedMs(cur);
+            const c = Logic.calcChargeManna(elMs);
+            timeEl.textContent = formatChargeElapsed(elMs);
+            mannaEl.textContent = '예상 획득: 🪙 +' + c.manna + ' 만나 (' + c.minutes + '분)';
+          }, 1000);
+        }
+      }
+
+      function openQuizCompletedModal() {
+        const list = Store.state.quizzes || [];
+        const body =
+          '<div style="text-align:center;padding:6px 0 12px;">' +
+            '<div style="font-size:44px;margin-bottom:6px;">🎉</div>' +
+            '<h4 style="margin:0 0 6px;font-size:17px;color:var(--emerald);">이미 퀴즈 풀기를 완료 하셨습니다.</h4>' +
+            '<p class="text-xs text-muted" style="margin:0;">이번 주 말씀퀴즈 만점 만나가 지급 완료되었습니다. 아래에서 정답을 다시 복습해 보세요!</p>' +
+          '</div>' +
+          '<div class="stack">' +
+            list.map(function (q, i) {
+              const ansIdx = Number(q.ans || 0);
+              const ansText = (q.opts && q.opts[ansIdx]) ? q.opts[ansIdx] : '';
+              return (
+                '<div class="row-card">' +
+                  '<div class="text-xs" style="font-weight:800;margin-bottom:6px;">Q' + (i + 1) + '. ' + escapeHtml(q.q) + '</div>' +
+                  '<span class="badge b-emerald">정답: ' + (ansIdx + 1) + '번 · ' + escapeHtml(ansText) + '</span>' +
+                '</div>'
+              );
+            }).join('') +
+          '</div>';
+        openModal('🧠 2부 말씀퀴즈 완료 · 정답 보기', body, '<button type="button" class="btn btn-primary" data-action="close-modal">확인</button>');
       }
 
       function openQuizModal() {
         const user = Logic.getCurrentUser();
         if (!user) { openLoginModal('2부 말씀퀴즈를 풀기 위해 먼저 로그인해 주세요.'); return; }
+        const dateKey = Store.state.settings.sundayDate || todayStr();
+        const quizDone = user.role === 'student' && Logic.hasLedgerKey(user.id, 'quiz_' + dateKey);
+        if (quizDone) {
+          openQuizCompletedModal();
+          return;
+        }
         if (!Logic.isQuizTimeOpen()) {
           openModal(
             '⏰ 2부 말씀퀴즈 시간 안내',
@@ -2874,25 +3338,63 @@
         const dateKey = Store.state.settings.sundayDate || todayStr();
 
         if (s.idx >= s.list.length) {
+          const totalQ = s.list.length;
           const perQ = Number(Store.state.settings.rewards.quizPerQuestion || 10);
-          const gain = s.correct * perQ;
+          const fullGain = totalQ * perQ;
+          const isAllCorrect = totalQ > 0 && s.correct === totalQ;
           const uk = 'quiz_' + dateKey;
-          let rewarded = false;
-          if (user && user.role === 'student' && gain > 0 && !Logic.hasLedgerKey(user.id, uk)) {
-            Logic.addManna(user.id, gain, 'quiz', dateKey + ' 2부 말씀퀴즈 (' + s.correct + '/' + s.list.length + ')', '시스템', uk);
-            rewarded = true;
+          quizSession = null;
+
+          if (isAllCorrect) {
+            let rewarded = false;
+            if (user && user.role === 'student' && fullGain > 0 && !Logic.hasLedgerKey(user.id, uk)) {
+              Logic.addManna(user.id, fullGain, 'quiz', dateKey + ' 2부 말씀퀴즈 (' + totalQ + '문제 모두 정답)', '시스템', uk);
+              rewarded = true;
+            }
+            const answerListHtml =
+              '<div class="stack mt-3" style="text-align:left;">' +
+                '<div class="text-xs" style="font-weight:800;color:var(--muted);">📋 이번 주 말씀퀴즈 정답</div>' +
+                s.list.map(function (q, i) {
+                  const ansIdx = Number(q.ans || 0);
+                  return (
+                    '<div class="row-card">' +
+                      '<div class="text-xs" style="font-weight:800;margin-bottom:4px;">Q' + (i + 1) + '. ' + escapeHtml(q.q) + '</div>' +
+                      '<span class="badge b-emerald">정답: ' + (ansIdx + 1) + '번 · ' + escapeHtml((q.opts && q.opts[ansIdx]) || '') + '</span>' +
+                    '</div>'
+                  );
+                }).join('') +
+              '</div>';
+            const body =
+              '<div style="text-align:center;padding:8px 0;">' +
+                '<div style="font-size:48px;margin-bottom:8px;">🎉</div>' +
+                '<h4 style="margin:0 0 6px;font-size:18px;">' + totalQ + '문제 모두 정답!</h4>' +
+                '<p class="text-sm text-muted">축하합니다! 모든 문제를 완벽하게 맞혔습니다.</p>' +
+                '<div class="row-card mt-3" style="font-size:18px;font-weight:900;color:var(--gold-dark);">' +
+                  (rewarded ? '🪙 +' + fullGain + ' 만나 지급 완료!' : (user && user.role === 'student' ? '이미 이번 주 퀴즈 보상이 지급되었습니다' : '체험 만점 완료 (+' + fullGain + ' 만나 기준)')) +
+                '</div>' +
+                answerListHtml +
+              '</div>';
+            openModal('🧠 2부 말씀퀴즈 결과', body, '<button type="button" class="btn btn-primary" data-action="close-modal-refresh">확인</button>');
+            return;
           }
-          const body =
+
+          /* 모두 정답이 아닌 경우: 만나 미지급 & 재도전 안내 */
+          const retryBody =
             '<div style="text-align:center;padding:12px 0;">' +
-              '<div style="font-size:48px;margin-bottom:8px;">🎉</div>' +
-              '<h4 style="margin:0 0 6px;font-size:18px;">2부 말씀퀴즈 완료!</h4>' +
-              '<p class="text-sm text-muted">' + s.list.length + '문제 중 <strong>' + s.correct + '문제</strong> 정답!</p>' +
-              '<div class="row-card mt-3" style="font-size:18px;font-weight:900;color:var(--gold-dark);">' +
-                (rewarded ? '🪙 +' + gain + ' 만나 지급 완료!' : (user && user.role === 'student' ? '이번 주 퀴즈 보상은 이미 지급되었습니다 (연습 완료)' : '체험 완료 (' + gain + ' 만나 상당)')) +
+              '<div style="font-size:48px;margin-bottom:8px;">💪</div>' +
+              '<h4 style="margin:0 0 6px;font-size:18px;">아쉬워요! 다시 도전해 보세요</h4>' +
+              '<p class="text-sm text-muted">' + totalQ + '문제 중 <strong>' + s.correct + '문제</strong> 정답</p>' +
+              '<div class="row-card mt-3 text-xs" style="color:var(--rose);font-weight:800;line-height:1.6;">' +
+                '⚠️ ' + totalQ + '문제 모두 정답이 나와야 🪙 +' + fullGain + ' 만나가 지급됩니다.<br/>' +
+                '모두 맞힐 때까지 계속 다시 시도할 수 있어요!' +
               '</div>' +
             '</div>';
-          openModal('🧠 2부 말씀퀴즈 결과', body, '<button type="button" class="btn btn-primary" data-action="close-modal-refresh">확인</button>');
-          quizSession = null;
+          openModal(
+            '🧠 2부 말씀퀴즈 결과',
+            retryBody,
+            '<button type="button" class="btn btn-soft" data-action="close-modal-refresh">닫기</button>' +
+            '<button type="button" class="btn btn-primary" data-action="retry-sunday-quiz">🔄 다시 도전하기</button>'
+          );
           return;
         }
 
@@ -3413,7 +3915,7 @@
         students.forEach(function (st) {
           const g = Logic.getGroup(st.groupId);
           rows.push([
-            st.name,
+            st.name || '',
             st.grade || '중1',
             st.gender || '남',
             g ? g.name : '',
@@ -3429,12 +3931,36 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = '청소년부_학생명단_업로드양식_' + todayStr() + '.csv';
+        a.download = '청소년부_학생명단_양식_' + todayStr() + '.csv';
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        showToast('📥 현재 명단이 담긴 엑셀 양식(.csv)이 다운로드되었습니다!');
+        showToast('📥 현재 학생 명단 엑셀 양식(.csv)이 다운로드되었습니다!');
+      }
+
+      function openCoreQuestModal(questKey) {
+        const cq = Store.state.settings.coreQuests || createDefaultCoreQuests();
+        const item = cq[questKey];
+        if (!item) return;
+        const isApprovalQuest = ['usher', 'bible', 'prayer', 'saturday', 'praise'].indexOf(questKey) !== -1;
+        const body =
+          '<form id="cq-edit-form" data-action="save-core-quest" data-id="' + escapeHtml(questKey) + '" class="stack">' +
+            '<div class="grid-3">' +
+              '<div><label class="field-label">아이콘</label><input name="icon" type="text" class="input" value="' + escapeHtml(item.icon || '✨') + '" required /></div>' +
+              '<div style="grid-column:span 2;"><label class="field-label">' + item.num + '번 퀘스트 이름</label><input name="title" type="text" class="input" value="' + escapeHtml(item.title) + '" required /></div>' +
+            '</div>' +
+            '<div><label class="field-label">퀘스트 설명 내용</label><textarea name="desc" class="textarea" rows="2" required>' + escapeHtml(item.desc || '') + '</textarea></div>' +
+            (isApprovalQuest
+              ? '<div><label class="field-label">인증메모(선택) 안내 문구 (비우면 기본 문구 사용)</label><input name="memoPlaceholder" type="text" class="input" placeholder="' + escapeHtml(Store.state.settings.reqMemoPlaceholder || '') + '" value="' + escapeHtml(item.memoPlaceholder || '') + '" /></div>'
+              : '') +
+          '</form>';
+        openModal(
+          '✏️ ' + item.num + '번 핵심 퀘스트 내용 수정',
+          body,
+          '<button type="button" class="btn btn-soft" data-action="close-modal">취소</button>' +
+          '<button type="submit" form="cq-edit-form" class="btn btn-primary">수정 저장</button>'
+        );
       }
 
       function openSpecialQuestModal(sqId) {
@@ -3448,6 +3974,7 @@
             '</div>' +
             '<div><label class="field-label">만나 금액</label><input name="manna" type="number" class="input" value="' + Number(sq.manna || 0) + '" required /></div>' +
             '<div><label class="field-label">설명</label><input name="desc" type="text" class="input" value="' + escapeHtml(sq.desc || '') + '" /></div>' +
+            '<div><label class="field-label">인증메모(선택) 안내 문구 (비우면 기본 문구 사용)</label><input name="memoPlaceholder" type="text" class="input" placeholder="' + escapeHtml(Store.state.settings.reqMemoPlaceholder || '') + '" value="' + escapeHtml(sq.memoPlaceholder || '') + '" /></div>' +
           '</form>';
         openModal(
           '✨ 특별 퀘스트 수정',
@@ -3755,24 +4282,54 @@
         if (action === 'open-req-modal') { openRequestModal(id); return; }
         if (action === 'open-charge-modal') { openChargeModal(); return; }
         if (action === 'charge-start' && user) {
-          Logic.setChargeState({ userId: user.id, startedAt: Date.now(), bonusMs: 0 });
-          showToast('🔌 예배시간 충전이 시작되었습니다!');
+          const pluggedNow = Boolean(batterySupported && batteryObj && batteryObj.charging);
+          Logic.startCharge(user, pluggedNow);
+          requestWakeLock();
+          showToast(pluggedNow ? '🔌 실제 충전 감지! 예배시간 충전이 시작되었습니다.' : '⚡ 예배시간 충전이 시작되었습니다! 절전 대기화면을 켜보세요.');
           renderApp();
           openChargeModal();
           return;
         }
-        if (action === 'charge-fastforward' && user) {
-          const ch = Logic.getChargeState(user.id);
-          if (ch) {
-            ch.bonusMs = (ch.bonusMs || 0) + 10 * 60000;
-            Logic.setChargeState(ch);
-            showToast('⏩ 테스트 +10분 추가됨!', 'info');
-            openChargeModal();
+        if (action === 'charge-resume' && user) {
+          const curCh = Logic.getChargeState(user.id);
+          if (!curCh) return;
+          if (curCh.pausedReason === 'unplugged' && batterySupported && batteryObj && !batteryObj.charging) {
+            showToast('🔌 충전 케이블을 다시 연결해 주세요!', 'error');
+            return;
           }
+          Logic.resumeCharge(user.id);
+          requestWakeLock();
+          showToast('⚡ 충전 타이머가 이어서 진행됩니다!');
+          const updatedCh = Logic.getChargeState(user.id);
+          renderApp();
+          if (updatedCh && updatedCh.sleepMode) renderSleepOverlay();
+          else openChargeModal();
+          return;
+        }
+        if (action === 'enter-sleep-mode' && user) {
+          const curCh = Logic.getChargeState(user.id);
+          if (!curCh) return;
+          curCh.sleepMode = true;
+          Logic.setChargeState(curCh);
+          closeModal();
+          requestWakeLock();
+          renderSleepOverlay();
+          return;
+        }
+        if (action === 'exit-sleep-mode' && user) {
+          const curCh = Logic.getChargeState(user.id);
+          if (curCh) {
+            curCh.sleepMode = false;
+            Logic.setChargeState(curCh);
+          }
+          closeSleepOverlay();
+          openChargeModal();
           return;
         }
         if (action === 'charge-cancel' && user) {
           Logic.setChargeState(null);
+          releaseWakeLock();
+          closeSleepOverlay();
           closeModal();
           showToast('충전이 취소되었습니다.', 'info');
           renderApp();
@@ -3781,27 +4338,33 @@
         if (action === 'charge-finish' && user) {
           const ch = Logic.getChargeState(user.id);
           if (!ch) return;
-          const elapsed = Math.max(0, Date.now() - ch.startedAt + (ch.bonusMs || 0));
+          const elapsed = Logic.getChargeElapsedMs(ch);
           const calc = Logic.calcChargeManna(elapsed);
           const minMin = Number(Store.state.settings.chargeConfig.minMinutes || 5);
           if (calc.minutes < minMin) {
             showModalError('최소 ' + minMin + '분 이상 충전해야 승인 요청이 가능합니다. (현재 ' + calc.minutes + '분)');
             return;
           }
+          const modeTag = ch.batteryVerified ? '🔌 실제 충전기 연결 감지' : '📱 집중모드 충전';
+          const leaveCnt = Number(ch.bgLeaveCount || 0);
+          const leaveTag = leaveCnt > 0 ? (' · 백그라운드 이탈 ' + leaveCnt + '회(시간 제외)') : ' · 이탈 0회(완벽 집중)';
           Store.state.requests.unshift({
             id: genId('REQ'),
             studentId: user.id,
             questId: 'charge',
             questTitle: '예배시간 충전 (' + calc.minutes + '분)',
             manna: calc.manna,
-            memo: calc.minutes + '분 동안 스마트폰 충전 완료',
+            memo: calc.minutes + '분 충전 완료 (' + modeTag + leaveTag + ')',
             status: 'pending',
+            sundayDate: Store.state.settings.sundayDate || todayStr(),
             createdAt: todayStr() + ' ' + nowTimeStr(),
             reviewedBy: null,
             reviewedAt: null
           });
           Store.save();
           Logic.setChargeState(null);
+          releaseWakeLock();
+          closeSleepOverlay();
           closeModal();
           showToast('⚡ ' + calc.minutes + '분 충전 (+' + calc.manna + ' 만나) 승인 요청 완료!');
           renderApp();
@@ -3809,10 +4372,11 @@
         }
 
         if (action === 'open-quiz-modal') { openQuizModal(); return; }
+        if (action === 'retry-sunday-quiz') { openQuizModal(); return; }
         if (action === 'answer-sunday-quiz' && quizSession) {
           const q = quizSession.list[quizSession.idx];
           if (Number(id) === q.ans) { quizSession.correct++; showToast('⭕ 정답입니다!'); }
-          else showToast('❌ 아쉽네요! 정답: ' + (q.opts[q.ans] || ''), 'error');
+          else showToast('❌ 오답입니다! 끝까지 풀고 다시 도전해 보세요.', 'error');
           quizSession.idx++;
           renderQuizStep();
           return;
@@ -3923,7 +4487,7 @@
           });
           return;
         }
-
+        if (action === 'open-core-quest-modal' && user && user.role === 'director') { openCoreQuestModal(id); return; }
         if (action === 'open-special-quest-modal' && user && user.role === 'director') { openSpecialQuestModal(id); return; }
         if (action === 'delete-special-quest' && user && user.role === 'director') {
           openConfirmModal('특별 퀘스트 삭제', '이 특별 퀘스트 항목을 삭제할까요?', '삭제', function () {
@@ -4039,6 +4603,12 @@
         if (action === 'submit-quest-req' && user && user.role === 'student') {
           const meta = Logic.getQuestMeta(id);
           if (!meta) return;
+          if (Logic.getActiveRequestForQuest(user.id, id)) {
+            closeModal();
+            showToast('이미 신청되었습니다.', 'info');
+            renderApp();
+            return;
+          }
           Store.state.requests.unshift({
             id: genId('REQ'),
             studentId: user.id,
@@ -4047,6 +4617,7 @@
             manna: meta.manna,
             memo: String(fd.get('memo') || '').trim(),
             status: 'pending',
+            sundayDate: Store.state.settings.sundayDate || todayStr(),
             createdAt: todayStr() + ' ' + nowTimeStr(),
             reviewedBy: null,
             reviewedAt: null
@@ -4250,30 +4821,73 @@
             }
           } else {
             Store.state.users.push({
-              id: genId('S'), role: 'student', name: name, grade: grade, gender: gender,
-              groupId: groupId, phone: phone, birthday: birthday, password: pw
+              id: genId('S'),
+              role: 'student',
+              name: name,
+              grade: grade,
+              gender: gender,
+              groupId: groupId,
+              phone: phone,
+              birthday: birthday,
+              password: pw
             });
           }
           Store.save();
           closeModal();
-          showToast('🎒 ' + name + ' 학생 정보 저장 완료! (비번: ' + pw + ')');
+          showToast('🎒 학생 정보가 저장되었습니다!');
           renderApp();
           return;
         }
 
         if (action === 'save-rewards' && user && user.role === 'director') {
-          const r = Store.state.settings.rewards;
-          ['attendance', 'usher', 'bible', 'prayer', 'quizPerQuestion', 'memory', 'saturday', 'praise', 'eventComplete', 'bingoCell'].forEach(function (k) {
-            const v = Number(fd.get(k));
-            if (!isNaN(v)) r[k] = v;
-          });
+          Store.state.settings.rewards = {
+            attendance: Number(fd.get('attendance') || 0),
+            usher: Number(fd.get('usher') || 0),
+            bible: Number(fd.get('bible') || 0),
+            prayer: Number(fd.get('prayer') || 0),
+            quizPerQuestion: Number(fd.get('quizPerQuestion') || 0),
+            memory: Number(fd.get('memory') || 0),
+            saturday: Number(fd.get('saturday') || 0),
+            praise: Number(fd.get('praise') || 0),
+            eventComplete: Number(fd.get('eventComplete') || 0),
+            bingoCell: Number(fd.get('bingoCell') || 0)
+          };
           Store.state.settings.chargeConfig = {
-            ratePerMinute: Number(fd.get('ratePerMinute')) || 1,
-            minMinutes: Number(fd.get('minMinutes')) || 5,
-            maxManna: Number(fd.get('maxManna')) || 60
+            ratePerMinute: Number(fd.get('ratePerMinute') || 1),
+            minMinutes: Number(fd.get('minMinutes') || 5),
+            maxManna: Number(fd.get('maxManna') || 60)
           };
           Store.save();
           showToast('💰 만나 금액 설정이 저장되었습니다!');
+          renderApp();
+          return;
+        }
+
+        if (action === 'save-req-memo-placeholder' && user && user.role === 'director') {
+          const ph = String(fd.get('reqMemoPlaceholder') || '').trim();
+          if (!ph) return;
+          Store.state.settings.reqMemoPlaceholder = ph;
+          Store.save();
+          showToast('📝 기본 인증메모 안내 문구가 저장되었습니다!');
+          renderApp();
+          return;
+        }
+
+        if (action === 'save-core-quest' && user && user.role === 'director') {
+          const cq = Store.state.settings.coreQuests || createDefaultCoreQuests();
+          if (!cq[id]) return;
+          const title = String(fd.get('title') || '').trim();
+          if (!title) return showModalError('퀘스트 이름을 입력해 주세요.');
+          cq[id].icon = String(fd.get('icon') || cq[id].icon || '✨').trim();
+          cq[id].title = title;
+          cq[id].desc = String(fd.get('desc') || '').trim();
+          if (fd.has('memoPlaceholder')) {
+            cq[id].memoPlaceholder = String(fd.get('memoPlaceholder') || '').trim();
+          }
+          Store.state.settings.coreQuests = cq;
+          Store.save();
+          closeModal();
+          showToast('✏️ ' + cq[id].num + '번 퀘스트 내용이 수정되었습니다!');
           renderApp();
           return;
         }
@@ -4286,7 +4900,8 @@
             icon: String(fd.get('icon') || '🌟').trim() || '🌟',
             title: title,
             manna: Number(fd.get('manna') || 20),
-            desc: String(fd.get('desc') || '').trim()
+            desc: String(fd.get('desc') || '').trim(),
+            memoPlaceholder: String(fd.get('memoPlaceholder') || '').trim()
           });
           Store.save();
           showToast('✨ 새 특별 퀘스트가 추가되었습니다!');
@@ -4301,6 +4916,7 @@
           sq.title = String(fd.get('title') || '').trim();
           sq.manna = Number(fd.get('manna') || 0);
           sq.desc = String(fd.get('desc') || '').trim();
+          sq.memoPlaceholder = String(fd.get('memoPlaceholder') || '').trim();
           Store.save();
           closeModal();
           showToast('✨ 특별 퀘스트가 수정되었습니다!');
@@ -4564,10 +5180,35 @@
       });
 
       /* =======================================================================
-         10. 앱 시작 (Bootstrap)
+         10. 앱 시작 (Bootstrap) & 백그라운드 이탈 감지
          ======================================================================= */
+      document.addEventListener('visibilitychange', function () {
+        const user = Logic.getCurrentUser();
+        if (!user || user.role !== 'student') return;
+        const ch = Logic.getChargeState(user.id);
+        if (!ch) return;
+
+        if (document.hidden) {
+          if (ch.lastTickAt !== null) {
+            Logic.pauseCharge(user.id, 'background');
+          }
+          releaseWakeLock();
+        } else {
+          const latest = Logic.getChargeState(user.id);
+          if (latest && latest.pausedReason === 'background') {
+            showToast('⚠️ 다른 앱(백그라운드) 이탈이 감지되어 충전이 일시정지되었습니다.', 'error');
+            if (latest.sleepMode) renderSleepOverlay();
+            else if (document.getElementById('charge-live-time')) openChargeModal();
+            renderApp();
+          } else if (latest && latest.lastTickAt !== null) {
+            requestWakeLock();
+          }
+        }
+      });
+
       window.onload = function () {
         Store.load();
+        initBatteryMonitor();
         ui.attDate = Store.state.settings.sundayDate || todayStr();
         renderApp();
 
