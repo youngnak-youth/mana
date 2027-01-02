@@ -504,18 +504,16 @@
       background: #f8fafc;
       font-weight: 800;
       color: #334155;
-      position: sticky;
-      top: 0;
     }
 
-    /* 2027년 52주 주일 출석표 (가로·세로 스크롤 + 이름/출석수 열 고정) */
+    /* 2027년 52주 주일 출석표 (가로·세로 스크롤 + 이름/출석수 열 고정 · 초슬림 행 높이) */
     .att-matrix-wrap {
       overflow: auto;
       -webkit-overflow-scrolling: touch;
       border: 1px solid var(--border);
       border-radius: 14px;
       background: #fff;
-      max-height: 62vh;
+      max-height: 74vh;
       max-width: 100%;
     }
     .att-matrix {
@@ -523,10 +521,11 @@
       border-spacing: 0;
       width: max-content;
       font-size: 11px;
+      line-height: 1.1;
     }
     .att-matrix th,
     .att-matrix td {
-      padding: 6px 4px;
+      padding: 1px 2px;
       border-right: 1px solid #eef2f7;
       border-bottom: 1px solid #eef2f7;
       text-align: center;
@@ -540,7 +539,8 @@
       background: #f8fafc;
       color: #334155;
       font-weight: 800;
-      min-width: 40px;
+      min-width: 34px;
+      padding: 4px 2px;
       border-bottom: 1.5px solid var(--border);
     }
     .att-matrix tfoot td {
@@ -550,26 +550,30 @@
       background: #f8fafc;
       font-weight: 800;
       color: var(--primary);
+      padding: 4px 2px;
       border-top: 1.5px solid var(--border);
     }
     .att-sticky-name {
       position: sticky;
       left: 0;
       z-index: 3;
-      min-width: 88px;
-      max-width: 88px;
+      min-width: 68px;
+      max-width: 68px;
       text-align: left !important;
-      padding: 6px 8px !important;
+      padding: 2px 6px !important;
       background: #fff;
+      font-size: 11px;
+      font-weight: 800;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .att-sticky-cnt {
       position: sticky;
-      left: 88px;
+      left: 68px;
       z-index: 3;
-      min-width: 46px;
+      min-width: 36px;
       background: #f8fafc !important;
+      font-size: 11px;
       font-weight: 800;
       color: var(--primary);
       border-right: 2px solid var(--border) !important;
@@ -596,19 +600,17 @@
     }
     .att-cell-btn {
       width: 100%;
-      min-width: 30px;
-      height: 24px;
-      border-radius: 6px;
+      min-width: 26px;
+      height: 18px;
+      border-radius: 4px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 900;
     }
     .att-p { color: #059669; background: #d1fae5; }
-    .att-l { color: #b45309; background: #fef3c7; }
-    .att-a { color: #e11d48; background: #ffe4e6; }
-    .att-none { color: #cbd5e1; font-weight: 600; }
+    .att-none { background: transparent; }
 
     /* 예배 절전 대기화면 (OLED 블랙 화면 · 안드로이드/아이폰 동일 조건) */
     .sleep-overlay {
@@ -2304,7 +2306,6 @@
         let totalChecks = 0;
 
         const rowsHtml = students.map(function (st) {
-          const grp = Logic.getGroup(st.groupId);
           const isMe = user && user.id === st.id;
           let studentYearCnt = 0;
           allSundays.forEach(function (su) {
@@ -2315,48 +2316,34 @@
           const cellsHtml = visibleSundays.map(function (su, cIdx) {
             const rec = Logic.getAttendanceRecord(su.dateStr, st.id);
             const isTodayCol = su.dateStr === curSunday;
-            let mark = '·';
+            const isAttended = Boolean(rec && (rec.status === 'present' || rec.status === 'late'));
+            let mark = '';
             let cls = 'att-none';
-            let statusLabel = '미기록';
+            let infoText = '';
 
-            if (rec) {
-              if (rec.status === 'present') {
-                mark = '✔';
-                cls = 'att-p';
-                statusLabel = rec.method === 'qr' ? 'QR출석' : '예외출석';
-                colCounts[cIdx]++;
-                totalChecks++;
-              } else if (rec.status === 'late') {
-                mark = '▲';
-                cls = 'att-l';
-                statusLabel = '지각';
-                colCounts[cIdx]++;
-                totalChecks++;
-              } else if (rec.status === 'absent') {
-                mark = '✕';
-                cls = 'att-a';
-                statusLabel = '결석';
-              }
+            if (isAttended) {
+              mark = '✔';
+              cls = 'att-p';
+              colCounts[cIdx]++;
+              totalChecks++;
+              infoText = st.name + ' · ' + su.dateStr + '(' + su.week + '주) 출석' +
+                (rec.time ? ' (' + rec.time + ')' : '') +
+                (rec.memo ? ' · 메모: ' + rec.memo : '');
             }
-
-            const infoText = st.name + ' · ' + su.dateStr + '(' + su.week + '주) : ' + statusLabel +
-              (rec && rec.time ? ' (' + rec.time + ')' : '') +
-              (rec && rec.memo ? ' · 메모: ' + rec.memo : '');
 
             return (
               '<td class="' + (isTodayCol ? 'att-col-today' : '') + '">' +
-                '<button type="button" class="att-cell-btn ' + cls + '" title="' + escapeHtml(infoText) + '" data-action="att-cell-info" data-val="' + escapeHtml(infoText) + '">' + mark + '</button>' +
+                (isAttended
+                  ? '<button type="button" class="att-cell-btn ' + cls + '" title="' + escapeHtml(infoText) + '" data-action="att-cell-info" data-val="' + escapeHtml(infoText) + '">' + mark + '</button>'
+                  : '<span class="att-cell-btn att-none"></span>') +
               '</td>'
             );
           }).join('');
 
           return (
             '<tr class="' + (isMe ? 'att-row-me' : '') + '">' +
-              '<td class="att-sticky-name">' +
-                '<div style="font-weight:800;font-size:12px;">' + escapeHtml(st.name) + (isMe ? ' <span style="color:var(--primary);font-size:10px;">(나)</span>' : '') + '</div>' +
-                '<div style="font-size:10px;color:var(--muted);">' + escapeHtml(st.grade) + ' · ' + escapeHtml(grp ? grp.name : '미배정') + '</div>' +
-              '</td>' +
-              '<td class="att-sticky-cnt">' + studentYearCnt + '<span style="font-size:9px;color:var(--muted);font-weight:600;">/52</span></td>' +
+              '<td class="att-sticky-name" title="' + escapeHtml(st.name) + '">' + escapeHtml(st.name) + '</td>' +
+              '<td class="att-sticky-cnt">' + studentYearCnt + '</td>' +
               cellsHtml +
             '</tr>'
           );
@@ -2371,44 +2358,29 @@
         ];
 
         return (
-          '<div class="card">' +
-            '<div class="section-title">' +
-              '<span>📅 2027년 52주 주일 출석표</span>' +
-              '<button type="button" class="btn btn-xs btn-emerald" data-action="export-att-2027-csv">📥 출석표 CSV</button>' +
+          '<div class="card" style="padding:12px;">' +
+            '<div class="section-title" style="margin-bottom:8px;">' +
+              '<span>📅 2027년 52주 출석표</span>' +
+              '<button type="button" class="btn btn-xs btn-emerald" data-action="export-att-2027-csv">📥 CSV</button>' +
             '</div>' +
 
-            '<div class="grid-2 mb-2">' +
-              '<div>' +
-                '<label class="field-label">반(그룹) 필터</label>' +
-                '<select class="select" data-change="rank-att-group">' +
-                  '<option value="ALL"' + (ui.rankAttGroup === 'ALL' ? ' selected' : '') + '>전체 반 (' + Logic.getStudents().length + '명)</option>' +
-                  Store.state.groups.map(function (g) {
-                    return '<option value="' + escapeHtml(g.id) + '"' + (ui.rankAttGroup === g.id ? ' selected' : '') + '>' + escapeHtml(g.name) + '</option>';
-                  }).join('') +
-                '</select>' +
-              '</div>' +
-              '<div style="display:flex;flex-direction:column;justify-content:flex-end;">' +
-                '<div class="row-card" style="padding:8px 10px;text-align:center;">' +
-                  '<div class="text-xs text-muted">표시 기간 출석 합계</div>' +
-                  '<div class="text-sm" style="font-weight:900;color:var(--emerald);">' + totalChecks + '회 · ' + students.length + '명</div>' +
-                '</div>' +
-              '</div>' +
+            '<div class="flex-between mb-2" style="gap:6px;">' +
+              '<select class="select" style="padding:6px 10px;flex:1;" data-change="rank-att-group">' +
+                '<option value="ALL"' + (ui.rankAttGroup === 'ALL' ? ' selected' : '') + '>전체 반 (' + Logic.getStudents().length + '명)</option>' +
+                Store.state.groups.map(function (g) {
+                  return '<option value="' + escapeHtml(g.id) + '"' + (ui.rankAttGroup === g.id ? ' selected' : '') + '>' + escapeHtml(g.name) + '</option>';
+                }).join('') +
+              '</select>' +
+              '<span class="badge b-emerald" style="flex-shrink:0;">✔ 출석 ' + totalChecks + '회</span>' +
             '</div>' +
 
-            '<div class="flex-wrap mb-2">' +
-              periodBtns.map(function (pb) {
-                return '<button type="button" class="btn btn-xs ' + (ui.rankAttPeriod === pb.id ? 'btn-primary' : 'btn-soft') + '" data-action="set-rank-att-period" data-id="' + pb.id + '">' + pb.label + '</button>';
-              }).join('') +
-            '</div>' +
-
-            '<div class="flex-between text-xs text-muted mb-2">' +
-              '<div class="flex-wrap">' +
-                '<span class="badge b-emerald">✔ 출석</span>' +
-                '<span class="badge b-gold">▲ 지각</span>' +
-                '<span class="badge b-rose">✕ 결석</span>' +
-                '<span class="badge b-slate">· 미기록</span>' +
+            '<div class="flex-between mb-2">' +
+              '<div class="flex-wrap" style="gap:4px;">' +
+                periodBtns.map(function (pb) {
+                  return '<button type="button" class="btn btn-xs ' + (ui.rankAttPeriod === pb.id ? 'btn-primary' : 'btn-soft') + '" data-action="set-rank-att-period" data-id="' + pb.id + '">' + pb.label + '</button>';
+                }).join('') +
               '</div>' +
-              '<span>↔ 좌우 스크롤</span>' +
+              '<span class="text-xs text-muted" style="flex-shrink:0;">↔ 스크롤</span>' +
             '</div>' +
 
             (students.length === 0
@@ -2417,7 +2389,7 @@
                   '<table class="att-matrix">' +
                     '<thead>' +
                       '<tr>' +
-                        '<th class="att-sticky-name">학생</th>' +
+                        '<th class="att-sticky-name">이름</th>' +
                         '<th class="att-sticky-cnt">출석</th>' +
                         visibleSundays.map(function (su) {
                           const isTodayCol = su.dateStr === curSunday;
@@ -2433,277 +2405,265 @@
                     '<tbody>' + rowsHtml + '</tbody>' +
                     '<tfoot>' +
                       '<tr>' +
-                        '<td class="att-sticky-name" style="font-weight:800;color:#334155;">주별 출석</td>' +
+                        '<td class="att-sticky-name" style="font-weight:800;color:#334155;">합계</td>' +
                         '<td class="att-sticky-cnt">' + totalChecks + '</td>' +
                         colCounts.map(function (cnt, idx) {
                           const isTodayCol = visibleSundays[idx].dateStr === curSunday;
-                          return '<td class="' + (isTodayCol ? 'att-col-today' : '') + '">' + (cnt > 0 ? cnt : '-') + '</td>';
+                          return '<td class="' + (isTodayCol ? 'att-col-today' : '') + '">' + (cnt > 0 ? cnt : '') + '</td>';
                         }).join('') +
                       '</tr>' +
                     '</tfoot>' +
                   '</table>' +
                 '</div>') +
-            '<p class="text-xs text-muted mt-2" style="margin-bottom:0;">💡 각 칸을 누르면 해당 날짜의 출석 시각·방식·메모를 바로 확인할 수 있습니다.</p>' +
           '</div>'
         );
       }
 
-      /* =======================================================================
-         6. [탭 4] 설정 (학생 / 담당선생님 / 부장 역할별 완전 분리)
-         ======================================================================= */
+      /* -----------------------------------------------------------------------
+         [탭 4] 설정 (역할별 분리: 부장 / 교사 / 학생)
+         ----------------------------------------------------------------------- */
       function renderSettingsTab(user) {
         if (!user) {
           return (
-            '<div class="card" style="text-align:center;padding:30px 16px;">' +
-              '<div style="font-size:40px;margin-bottom:8px;">🔐</div>' +
-              '<h3 style="margin:0 0 6px;">로그인이 필요합니다</h3>' +
-              '<p class="text-xs text-muted mb-3">학생, 담당선생님, 부장 계정으로 로그인하면 역할에 맞는 설정 메뉴가 열립니다.</p>' +
+            '<div class="card" style="text-align:center;padding:28px 16px;">' +
+              '<div style="font-size:44px;margin-bottom:8px;">🔐</div>' +
+              '<h3 style="margin:0 0 6px;font-size:17px;">로그인이 필요합니다</h3>' +
+              '<p class="text-xs text-muted mb-3">본인 계정으로 로그인하면 내 설정 및 관리 메뉴를 이용할 수 있습니다.</p>' +
               '<button type="button" class="btn btn-primary btn-block" data-action="open-login">로그인하기</button>' +
             '</div>'
           );
         }
 
-        // 1) 학생: 비밀번호 관리만 제공
         if (user.role === 'student') {
+          const grp = Logic.getGroup(user.groupId);
+          const myReqs = Store.state.requests.filter(function (r) { return r.studentId === user.id; }).slice(0, 15);
           return (
             '<div class="card">' +
-              '<div class="flex-between mb-3">' +
-                '<div>' +
-                  '<div class="text-sm" style="font-weight:800;">' + escapeHtml(user.name) + ' (' + escapeHtml(user.grade) + ')</div>' +
-                  '<div class="text-xs text-muted">소속: ' + escapeHtml((Logic.getGroup(user.groupId) || { name: '미배정' }).name) + '</div>' +
-                '</div>' +
-                '<button type="button" class="btn btn-xs btn-rose-soft" data-action="logout">로그아웃</button>' +
+              '<div class="section-title">' +
+                '<span>🎒 내 정보</span>' +
+                '<button type="button" class="btn btn-xs btn-soft" data-action="logout">로그아웃</button>' +
               '</div>' +
-              renderSelfPasswordCard(user) +
+              '<div class="row-card stack">' +
+                '<div class="flex-between"><strong class="text-sm">' + escapeHtml(user.name) + ' (' + escapeHtml(user.grade || '학생') + ')</strong><span class="badge b-emerald">🪙 ' + Logic.getStudentManna(user.id).toLocaleString() + ' 만나</span></div>' +
+                '<div class="text-xs text-muted">소속 반: ' + escapeHtml(grp ? grp.name : '미배정') + ' · 생일: ' + escapeHtml(user.birthday || '-') + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="card">' +
+              '<div class="section-title"><span>🔐 내 비밀번호 변경</span></div>' +
+              '<form data-action="change-own-pw" class="stack">' +
+                '<input name="newPassword" type="password" class="input font-mono" placeholder="새 비밀번호 (4자 이상)" minlength="4" required />' +
+                '<button type="submit" class="btn btn-primary btn-block">비밀번호 저장</button>' +
+              '</form>' +
+            '</div>' +
+            '<div class="card">' +
+              '<div class="section-title"><span>📨 나의 최근 승인 요청 (' + myReqs.length + '건)</span></div>' +
+              (myReqs.length === 0
+                ? '<p class="text-xs text-muted" style="text-align:center;padding:12px 0;">보낸 승인 요청이 없습니다.</p>'
+                : '<div class="stack">' +
+                    myReqs.map(function (r) {
+                      const bCls = r.status === 'approved' ? 'b-emerald' : (r.status === 'rejected' ? 'b-rose' : 'b-gold');
+                      const bTxt = r.status === 'approved' ? '승인됨' : (r.status === 'rejected' ? '반려됨' : '대기중');
+                      return (
+                        '<div class="row-card">' +
+                          '<div class="flex-between mb-2">' +
+                            '<strong class="text-sm">' + escapeHtml(r.questTitle) + ' <span class="badge b-gold">+' + r.manna + '</span></strong>' +
+                            '<span class="badge ' + bCls + '">' + bTxt + '</span>' +
+                          '</div>' +
+                          (r.memo ? '<div class="text-xs text-muted">📝 ' + escapeHtml(r.memo) + '</div>' : '') +
+                          '<div class="text-xs text-muted mt-2">' + escapeHtml(r.createdAt || '') + (r.reviewedBy ? ' · 처리: ' + escapeHtml(r.reviewedBy) : '') + '</div>' +
+                        '</div>'
+                      );
+                    }).join('') +
+                  '</div>') +
             '</div>'
           );
         }
 
-        // 2) 담당선생님: 우리 반 출석체크, 만나 승인 확인, (레크레이션 담당 시 이벤트 관리), 비밀번호 관리
+        const pendingCnt = Logic.getPendingRequestsFor(user).length;
+        const isRecMgr = Logic.isRecreationManager(user);
+
         if (user.role === 'teacher') {
-          const isRec = Logic.isRecreationManager(user);
-          const allowedSubs = isRec ? ['attendance', 'approvals', 'events', 'password'] : ['attendance', 'approvals', 'password'];
-          if (allowedSubs.indexOf(ui.settingsSub) === -1) ui.settingsSub = 'attendance';
-          const myGroups = Logic.getTeacherGroups(user.id).map(function (g) { return g.name; }).join(', ') || '담당 반 미지정';
-          const pendingCnt = Logic.getPendingRequestsFor(user).length;
+          const allowedSubs = ['approvals', 'attendance', 'password'];
+          if (isRecMgr) allowedSubs.splice(2, 0, 'events');
+          if (allowedSubs.indexOf(ui.settingsSub) === -1) ui.settingsSub = 'approvals';
+
+          let body = '';
+          if (ui.settingsSub === 'attendance') body = renderAttendanceManager(user);
+          else if (ui.settingsSub === 'events' && isRecMgr) body = renderEventContentManager(user);
+          else if (ui.settingsSub === 'password') {
+            body =
+              '<div class="card">' +
+                '<div class="section-title"><span>🔐 선생님 비밀번호 변경</span><button type="button" class="btn btn-xs btn-soft" data-action="logout">로그아웃</button></div>' +
+                '<form data-action="change-own-pw" class="stack">' +
+                  '<input name="newPassword" type="password" class="input font-mono" placeholder="새 비밀번호 (4자 이상)" minlength="4" required />' +
+                  '<button type="submit" class="btn btn-primary btn-block">비밀번호 저장</button>' +
+                '</form>' +
+              '</div>';
+          } else {
+            body = renderApprovalsManager(user);
+          }
 
           return (
-            '<div class="card">' +
-              '<div class="flex-between">' +
-                '<div>' +
-                  '<div class="flex-wrap">' + roleLabel('teacher') + ' <strong class="text-sm">' + escapeHtml(user.name) + '</strong>' + (isRec ? ' <span class="badge b-rose">🎉 레크 담당</span>' : '') + '</div>' +
-                  '<div class="text-xs text-muted mt-2">담당 반: ' + escapeHtml(myGroups) + '</div>' +
-                '</div>' +
-                '<button type="button" class="btn btn-xs btn-rose-soft" data-action="logout">로그아웃</button>' +
-              '</div>' +
-            '</div>' +
             '<div class="subtabs">' +
-              '<button type="button" class="subtab-btn ' + (ui.settingsSub === 'attendance' ? 'active' : '') + '" data-action="set-settings-sub" data-id="attendance">📋 우리 반 출석</button>' +
-              '<button type="button" class="subtab-btn ' + (ui.settingsSub === 'approvals' ? 'active' : '') + '" data-action="set-settings-sub" data-id="approvals">🔔 만나 승인 (' + pendingCnt + ')</button>' +
-              (isRec ? '<button type="button" class="subtab-btn ' + (ui.settingsSub === 'events' ? 'active' : '') + '" data-action="set-settings-sub" data-id="events">🎉 이벤트 관리</button>' : '') +
-              '<button type="button" class="subtab-btn ' + (ui.settingsSub === 'password' ? 'active' : '') + '" data-action="set-settings-sub" data-id="password">🔑 비밀번호</button>' +
+              '<button type="button" class="subtab-btn ' + (ui.settingsSub === 'approvals' ? 'active' : '') + '" data-action="set-settings-sub" data-id="approvals">✅ 승인함' + (pendingCnt > 0 ? ' (' + pendingCnt + ')' : '') + '</button>' +
+              '<button type="button" class="subtab-btn ' + (ui.settingsSub === 'attendance' ? 'active' : '') + '" data-action="set-settings-sub" data-id="attendance">📋 우리반 출석부</button>' +
+              (isRecMgr ? '<button type="button" class="subtab-btn ' + (ui.settingsSub === 'events' ? 'active' : '') + '" data-action="set-settings-sub" data-id="events">🎉 이벤트 관리</button>' : '') +
+              '<button type="button" class="subtab-btn ' + (ui.settingsSub === 'password' ? 'active' : '') + '" data-action="set-settings-sub" data-id="password">🔐 내 비번</button>' +
             '</div>' +
-            (ui.settingsSub === 'attendance'
-              ? renderAttendanceManager(user)
-              : (ui.settingsSub === 'approvals'
-                  ? renderApprovalsManager(user)
-                  : (ui.settingsSub === 'events' && isRec
-                      ? renderEventContentManager(user)
-                      : '<div class="card">' + renderSelfPasswordCard(user) + '</div>')))
+            body
           );
         }
 
-        // 3) 부장: 모든 권한 관리
-        const dirTabs = [
-          { id: 'approvals', label: '🔔 승인 (' + Logic.getPendingRequestsFor(user).length + ')' },
-          { id: 'attendance', label: '📋 출석부' },
-          { id: 'members', label: '👥 멤버·반·교사' },
-          { id: 'manna', label: '💰 만나 금액' },
-          { id: 'passwords', label: '🔐 전체 비번' },
-          { id: 'events', label: '🎉 이벤트 관리' },
-          { id: 'ops', label: '⚙️ 운영·퀴즈·QR' }
-        ];
-        if (!dirTabs.some(function (t) { return t.id === ui.settingsSub; })) ui.settingsSub = 'approvals';
+        /* 부장(최고 관리자) 설정 화면 */
+        const dirSubs = ['approvals', 'attendance', 'members', 'manna', 'passwords', 'events', 'ops'];
+        if (dirSubs.indexOf(ui.settingsSub) === -1) ui.settingsSub = 'approvals';
 
-        let subBody = '';
-        if (ui.settingsSub === 'approvals') subBody = renderApprovalsManager(user);
-        else if (ui.settingsSub === 'attendance') subBody = renderAttendanceManager(user);
-        else if (ui.settingsSub === 'members') subBody = renderMembersManager();
-        else if (ui.settingsSub === 'manna') subBody = renderMannaConfigManager();
-        else if (ui.settingsSub === 'passwords') subBody = renderPasswordsManager();
-        else if (ui.settingsSub === 'events') subBody = renderEventContentManager(user);
-        else if (ui.settingsSub === 'ops') subBody = renderOpsManager();
+        let dirBody = '';
+        if (ui.settingsSub === 'attendance') dirBody = renderAttendanceManager(user);
+        else if (ui.settingsSub === 'members') dirBody = renderMembersManager();
+        else if (ui.settingsSub === 'manna') dirBody = renderMannaConfigManager();
+        else if (ui.settingsSub === 'passwords') dirBody = renderPasswordsManager();
+        else if (ui.settingsSub === 'events') dirBody = renderEventContentManager(user);
+        else if (ui.settingsSub === 'ops') dirBody = renderOpsManager();
+        else dirBody = renderApprovalsManager(user);
 
         return (
-          '<div class="card">' +
-            '<div class="flex-between">' +
-              '<div>' +
-                '<div class="flex-wrap">' + roleLabel('director') + ' <strong class="text-sm">' + escapeHtml(user.name) + '</strong></div>' +
-                '<div class="text-xs text-muted mt-2">' + escapeHtml(user.phone || '연락처 미등록') + ' · 모든 관리 권한 활성화</div>' +
-              '</div>' +
-              '<div class="flex-wrap">' +
-                '<button type="button" class="btn btn-xs btn-primary-soft" data-action="open-edit-director">✏️ 이름·정보 수정</button>' +
-                '<button type="button" class="btn btn-xs btn-rose-soft" data-action="logout">로그아웃</button>' +
-              '</div>' +
-            '</div>' +
+          '<div class="flex-between mb-2">' +
+            '<span class="text-xs text-muted">👑 <strong>' + escapeHtml(user.name) + '</strong> 관리자 모드</span>' +
+            '<button type="button" class="btn btn-xs btn-soft" data-action="logout">로그아웃</button>' +
           '</div>' +
           '<div class="subtabs">' +
-            dirTabs.map(function (t) {
-              return '<button type="button" class="subtab-btn ' + (ui.settingsSub === t.id ? 'active' : '') + '" data-action="set-settings-sub" data-id="' + t.id + '">' + t.label + '</button>';
-            }).join('') +
+            '<button type="button" class="subtab-btn ' + (ui.settingsSub === 'approvals' ? 'active' : '') + '" data-action="set-settings-sub" data-id="approvals">✅ 승인함' + (pendingCnt > 0 ? ' (' + pendingCnt + ')' : '') + '</button>' +
+            '<button type="button" class="subtab-btn ' + (ui.settingsSub === 'attendance' ? 'active' : '') + '" data-action="set-settings-sub" data-id="attendance">📋 출석부</button>' +
+            '<button type="button" class="subtab-btn ' + (ui.settingsSub === 'members' ? 'active' : '') + '" data-action="set-settings-sub" data-id="members">👥 멤버·반·교사</button>' +
+            '<button type="button" class="subtab-btn ' + (ui.settingsSub === 'manna' ? 'active' : '') + '" data-action="set-settings-sub" data-id="manna">💰 만나 금액</button>' +
+            '<button type="button" class="subtab-btn ' + (ui.settingsSub === 'passwords' ? 'active' : '') + '" data-action="set-settings-sub" data-id="passwords">🔐 비밀번호</button>' +
+            '<button type="button" class="subtab-btn ' + (ui.settingsSub === 'events' ? 'active' : '') + '" data-action="set-settings-sub" data-id="events">🎉 이벤트 관리</button>' +
+            '<button type="button" class="subtab-btn ' + (ui.settingsSub === 'ops' ? 'active' : '') + '" data-action="set-settings-sub" data-id="ops">⚙️ 운영·퀴즈·QR</button>' +
           '</div>' +
-          subBody
-        );
-      }
-
-      function renderSelfPasswordCard(user) {
-        return (
-          '<form data-action="update-self-pw" class="stack">' +
-            '<div class="section-title" style="margin-bottom:4px;"><span>🔑 내 비밀번호 변경</span></div>' +
-            '<p class="text-xs text-muted" style="margin:0;">현재 비밀번호를 확인하고 새 비밀번호(4자리 이상)로 변경할 수 있습니다.</p>' +
-            '<div><label class="field-label">현재 비밀번호</label><input name="curPw" type="password" class="input" required /></div>' +
-            '<div><label class="field-label">새 비밀번호</label><input name="newPw" type="password" class="input" minlength="4" placeholder="4자리 이상" required /></div>' +
-            '<button type="submit" class="btn btn-primary btn-block">비밀번호 변경 저장</button>' +
-          '</form>'
+          dirBody
         );
       }
 
       function renderApprovalsManager(viewer) {
         const pending = Logic.getPendingRequestsFor(viewer);
-        const allAllowedIds = Logic.getStudentsForViewer(viewer).map(function (s) { return s.id; });
-        const recentDone = Store.state.requests
-          .filter(function (r) {
-            return r.status !== 'pending' && (viewer.role === 'director' || allAllowedIds.indexOf(r.studentId) !== -1);
-          })
-          .slice(0, 12);
+        const allowedIds = Logic.getStudentsForViewer(viewer).map(function (s) { return s.id; });
+        const recent = Store.state.requests.filter(function (r) {
+          return r.status !== 'pending' && (viewer.role === 'director' || allowedIds.indexOf(r.studentId) !== -1);
+        }).slice(0, 15);
 
         return (
           '<div class="card">' +
-            '<div class="section-title"><span>🔔 만나 승인 요청함</span><span class="badge b-rose">대기 ' + pending.length + '건</span></div>' +
+            '<div class="section-title">' +
+              '<span>🔔 승인 대기 요청</span>' +
+              '<span class="badge ' + (pending.length > 0 ? 'b-rose' : 'b-slate') + '">' + pending.length + '건</span>' +
+            '</div>' +
             (pending.length === 0
-              ? '<p class="text-xs text-muted" style="text-align:center;padding:18px 0;">현재 대기 중인 승인 요청이 없습니다.</p>'
+              ? '<p class="text-xs text-muted" style="text-align:center;padding:16px 0;">현재 대기 중인 만나 승인 요청이 없습니다.</p>'
               : '<div class="stack">' +
                   pending.map(function (req) {
                     const st = Logic.getUser(req.studentId);
                     const grp = st ? Logic.getGroup(st.groupId) : null;
                     return (
-                      '<form data-action="approve-req" data-id="' + escapeHtml(req.id) + '" class="row-card stack">' +
+                      '<div class="row-card stack">' +
                         '<div class="flex-between">' +
                           '<div>' +
-                            '<strong class="text-sm">' + escapeHtml(st ? st.name : '알수없음') + '</strong> ' +
-                            '<span class="badge b-primary">' + escapeHtml(req.questTitle) + '</span>' +
+                            '<strong class="text-sm">' + escapeHtml(st ? st.name : '알 수 없음') + '</strong> ' +
+                            '<span class="text-xs text-muted">' + escapeHtml(st ? st.grade : '') + ' · ' + escapeHtml(grp ? grp.name : '미배정') + '</span>' +
                           '</div>' +
-                          '<span class="text-xs text-muted">' + escapeHtml(grp ? grp.name : '미배정') + '</span>' +
+                          '<span class="badge b-gold">🪙 +' + Number(req.manna || 0) + '</span>' +
                         '</div>' +
+                        '<div class="text-sm" style="font-weight:800;color:var(--primary);">' + escapeHtml(req.questTitle) + '</div>' +
                         (req.memo ? '<div class="text-xs" style="background:#fff;padding:8px 10px;border-radius:10px;border:1px solid var(--border);">📝 ' + escapeHtml(req.memo) + '</div>' : '') +
                         '<div class="flex-between">' +
+                          '<span class="text-xs text-muted">' + escapeHtml(req.createdAt || '') + '</span>' +
                           '<div class="flex-wrap">' +
-                            '<span class="text-xs text-muted">지급 만나:</span>' +
-                            '<input name="manna" type="number" class="input" style="width:86px;padding:6px 8px;" value="' + Number(req.manna || 0) + '" required />' +
-                          '</div>' +
-                          '<div class="flex-wrap">' +
-                            '<button type="submit" class="btn btn-xs btn-emerald">승인 지급</button>' +
                             '<button type="button" class="btn btn-xs btn-rose-soft" data-action="reject-req" data-id="' + escapeHtml(req.id) + '">반려</button>' +
+                            '<button type="button" class="btn btn-xs btn-emerald" data-action="approve-req" data-id="' + escapeHtml(req.id) + '">승인 지급 ✓</button>' +
                           '</div>' +
                         '</div>' +
-                      '</form>'
+                      '</div>'
                     );
                   }).join('') +
                 '</div>') +
           '</div>' +
-          (recentDone.length > 0
-            ? '<div class="card">' +
-                '<div class="section-title"><span>📜 최근 처리 내역</span></div>' +
-                '<div class="stack">' +
-                  recentDone.map(function (req) {
-                    const st = Logic.getUser(req.studentId);
-                    const ok = req.status === 'approved';
+          '<div class="card">' +
+            '<div class="section-title"><span>📜 최근 처리 내역</span><span class="badge b-slate">' + recent.length + '건</span></div>' +
+            (recent.length === 0
+              ? '<p class="text-xs text-muted" style="text-align:center;padding:12px 0;">처리된 내역이 없습니다.</p>'
+              : '<div class="stack">' +
+                  recent.map(function (r) {
+                    const st = Logic.getUser(r.studentId);
+                    const ok = r.status === 'approved';
                     return (
                       '<div class="row-card flex-between">' +
                         '<div>' +
-                          '<div class="text-sm" style="font-weight:800;">' + escapeHtml(st ? st.name : '?') + ' · ' + escapeHtml(req.questTitle) + '</div>' +
-                          '<div class="text-xs text-muted">' + escapeHtml(req.reviewedBy || '') + ' · ' + escapeHtml(req.reviewedAt || '') + '</div>' +
+                          '<div class="text-xs" style="font-weight:800;">' + escapeHtml(st ? st.name : '학생') + ' · ' + escapeHtml(r.questTitle) + ' (' + (ok ? '+' + r.manna : '반려') + ')</div>' +
+                          '<div class="text-xs text-muted">' + escapeHtml(r.reviewedAt || '') + ' · ' + escapeHtml(r.reviewedBy || '') + '</div>' +
                         '</div>' +
-                        '<span class="badge ' + (ok ? 'b-emerald' : 'b-rose') + '">' + (ok ? '+' + req.manna + ' 만나' : '반려됨') + '</span>' +
+                        '<span class="badge ' + (ok ? 'b-emerald' : 'b-rose') + '">' + (ok ? '승인' : '반려') + '</span>' +
                       '</div>'
                     );
                   }).join('') +
-                '</div>' +
-              '</div>'
-            : '')
+                '</div>') +
+          '</div>'
         );
       }
 
       function renderAttendanceManager(viewer) {
         const dateKey = ui.attDate || Store.state.settings.sundayDate || todayStr();
-        const isDir = viewer.role === 'director';
         let students = Logic.getStudentsForViewer(viewer);
-        if (isDir && ui.attGroupFilter !== 'ALL') {
+        const groups = viewer.role === 'director' ? Store.state.groups : Logic.getTeacherGroups(viewer.id);
+
+        if (ui.attGroupFilter !== 'ALL') {
           students = students.filter(function (s) { return s.groupId === ui.attGroupFilter; });
         }
 
         let presentCnt = 0;
-        let lateCnt = 0;
         students.forEach(function (st) {
           const rec = Logic.getAttendanceRecord(dateKey, st.id);
-          if (rec && rec.status === 'present') presentCnt++;
-          else if (rec && rec.status === 'late') lateCnt++;
+          if (rec && (rec.status === 'present' || rec.status === 'late')) presentCnt++;
         });
-        const absentCnt = Math.max(0, students.length - presentCnt - lateCnt);
 
         return (
           '<div class="card">' +
             '<div class="section-title">' +
-              '<span>📋 ' + (isDir ? '전체 반 출석부' : '우리 반 출석체크') + '</span>' +
-              '<span class="badge b-emerald">출석 ' + presentCnt + ' · 지각 ' + lateCnt + ' · 결석 ' + absentCnt + '</span>' +
+              '<span>📋 주일 출석부</span>' +
+              '<span class="badge b-emerald">출석 ' + presentCnt + ' / ' + students.length + '명</span>' +
             '</div>' +
-            '<div class="' + (isDir ? 'grid-2' : 'stack') + ' mb-3">' +
-              '<div>' +
-                '<label class="field-label">기준 날짜</label>' +
-                '<input type="date" class="input" value="' + escapeHtml(dateKey) + '" data-change="att-date" />' +
-              '</div>' +
-              (isDir
-                ? '<div>' +
-                    '<label class="field-label">반(그룹) 필터</label>' +
-                    '<select class="select" data-change="att-group">' +
-                      '<option value="ALL"' + (ui.attGroupFilter === 'ALL' ? ' selected' : '') + '>전체 반 보기</option>' +
-                      Store.state.groups.map(function (g) {
-                        return '<option value="' + escapeHtml(g.id) + '"' + (ui.attGroupFilter === g.id ? ' selected' : '') + '>' + escapeHtml(g.name) + '</option>';
-                      }).join('') +
-                    '</select>' +
-                  '</div>'
-                : '') +
+            '<div class="grid-2 mb-3">' +
+              '<input type="date" class="input" style="padding:7px 10px;" value="' + escapeHtml(dateKey) + '" data-change="att-date" />' +
+              '<select class="select" style="padding:7px 10px;" data-change="att-group-filter">' +
+                '<option value="ALL"' + (ui.attGroupFilter === 'ALL' ? ' selected' : '') + '>전체 담당 반</option>' +
+                groups.map(function (g) {
+                  return '<option value="' + escapeHtml(g.id) + '"' + (ui.attGroupFilter === g.id ? ' selected' : '') + '>' + escapeHtml(g.name) + '</option>';
+                }).join('') +
+              '</select>' +
             '</div>' +
-            '<p class="text-xs text-muted mb-3">학생이 예배실 QR을 스캔하면 <strong>📷 QR출석</strong>으로 자동 기록됩니다. 휴대폰 미지참 시 예외출석, 결석 시 사유 메모를 남겨주세요.</p>' +
+            '<p class="text-xs text-muted mb-3">현장 QR 출석이 기본이며, 폰 미지참 등 예외 상황 시 교사가 직접 출석 처리할 수 있습니다.</p>' +
             (students.length === 0
-              ? '<p class="text-xs text-muted" style="text-align:center;padding:18px 0;">표시할 학생이 없습니다.</p>'
+              ? '<p class="text-xs text-muted" style="text-align:center;padding:16px 0;">표시할 학생이 없습니다.</p>'
               : '<div class="stack">' +
                   students.map(function (st) {
-                    const g = Logic.getGroup(st.groupId);
-                    const rec = Logic.getAttendanceRecord(dateKey, st.id) || { status: 'absent', method: 'manual', time: '', memo: '' };
-                    const isQr = rec.status === 'present' && rec.method === 'qr';
-                    const statusBadge = rec.status === 'present'
-                      ? '<span class="badge b-emerald">' + (isQr ? '📷 QR출석' : '✅ 예외출석') + (rec.time ? ' (' + escapeHtml(rec.time) + ')' : '') + '</span>'
-                      : (rec.status === 'late'
-                          ? '<span class="badge b-gold">⏰ 지각' + (rec.time ? ' (' + escapeHtml(rec.time) + ')' : '') + '</span>'
-                          : '<span class="badge b-rose">❌ 결석</span>');
-
+                    const rec = Logic.getAttendanceRecord(dateKey, st.id);
+                    const status = rec ? rec.status : 'none';
+                    const grp = Logic.getGroup(st.groupId);
                     return (
                       '<div class="row-card stack">' +
                         '<div class="flex-between">' +
                           '<div>' +
                             '<strong class="text-sm">' + escapeHtml(st.name) + '</strong> ' +
-                            '<span class="text-xs text-muted">' + escapeHtml(st.grade) + ' · ' + escapeHtml(g ? g.name : '미배정') + '</span>' +
+                            '<span class="text-xs text-muted">' + escapeHtml(st.grade || '') + ' · ' + escapeHtml(grp ? grp.name : '미배정') + '</span>' +
                           '</div>' +
-                          statusBadge +
+                          (rec && rec.time ? '<span class="badge b-slate">' + escapeHtml(rec.method === 'qr' ? 'QR ' : '교사 ') + escapeHtml(rec.time) + '</span>' : '') +
                         '</div>' +
                         '<div class="grid-3">' +
-                          '<button type="button" class="btn btn-xs ' + (rec.status === 'present' ? 'btn-emerald' : 'btn-soft') + '" data-action="set-att-status" data-id="' + escapeHtml(st.id) + '" data-val="present">예외출석</button>' +
-                          '<button type="button" class="btn btn-xs ' + (rec.status === 'late' ? 'btn-gold' : 'btn-soft') + '" data-action="set-att-status" data-id="' + escapeHtml(st.id) + '" data-val="late">지각</button>' +
-                          '<button type="button" class="btn btn-xs ' + (rec.status === 'absent' ? 'btn-rose' : 'btn-soft') + '" data-action="set-att-status" data-id="' + escapeHtml(st.id) + '" data-val="absent">결석</button>' +
+                          '<button type="button" class="btn btn-xs ' + (status === 'present' ? 'btn-emerald' : 'btn-soft') + '" data-action="set-att-status" data-id="' + escapeHtml(st.id) + '" data-val="present">✔ 출석</button>' +
+                          '<button type="button" class="btn btn-xs ' + (status === 'late' ? 'btn-gold' : 'btn-soft') + '" data-action="set-att-status" data-id="' + escapeHtml(st.id) + '" data-val="late">▲ 지각</button>' +
+                          '<button type="button" class="btn btn-xs ' + (status === 'absent' ? 'btn-rose' : 'btn-soft') + '" data-action="set-att-status" data-id="' + escapeHtml(st.id) + '" data-val="absent">✕ 결석</button>' +
                         '</div>' +
                         '<form data-action="save-att-memo" data-id="' + escapeHtml(st.id) + '" class="flex-between">' +
-                          '<input name="memo" type="text" class="input" style="flex:1;padding:7px 10px;" placeholder="결석·지각 사유 메모 (예: 가족여행, 감기)" value="' + escapeHtml(rec.memo || '') + '" />' +
+                          '<input name="memo" type="text" class="input" style="padding:6px 10px;flex:1;" placeholder="출결 메모 / 결석 사유" value="' + escapeHtml(rec ? (rec.memo || '') : '') + '" />' +
                           '<button type="submit" class="btn btn-xs btn-primary-soft" style="flex-shrink:0;">메모 저장</button>' +
                         '</form>' +
                       '</div>'
@@ -4558,10 +4518,10 @@
           let cnt = 0;
           const marks = sundays.map(function (su) {
             const r = Logic.getAttendanceRecord(su.dateStr, st.id);
-            if (!r) return '';
-            if (r.status === 'present') { cnt++; return '✔'; }
-            if (r.status === 'late') { cnt++; return '▲'; }
-            if (r.status === 'absent') return '✕';
+            if (r && (r.status === 'present' || r.status === 'late')) {
+              cnt++;
+              return '✔';
+            }
             return '';
           });
           rows.push([st.name, st.grade || '', grp ? grp.name : '미배정', cnt].concat(marks));
@@ -4579,33 +4539,32 @@
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        showToast('📥 2027년 52주 출석표 엑셀(CSV)이 다운로드되었습니다!');
+        showToast('📅 2027년 52주 출석표 CSV가 다운로드되었습니다!');
       }
 
-      function downloadJsonBackup() {
-        const payload = CloudDB.buildCleanPayload(Store.state);
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      function backupJson() {
+        const clean = CloudDB.buildCleanPayload(Store.state);
+        const blob = new Blob([JSON.stringify(clean, null, 2)], { type: 'application/json;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'youth_manna_backup_' + todayStr() + '.json';
+        a.download = '청소년부_만나허브_백업_' + todayStr() + '.json';
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        showToast('📥 DB 백업 파일이 저장되었습니다!');
+        showToast('📥 DB 백업파일(.json)이 저장되었습니다!');
       }
 
       /* =======================================================================
-         9. 단일 이벤트 위임 (Click / Submit / Change / Input)
-         ※ 모달 배경 클릭 및 ESC 닫힘은 의도적으로 등록하지 않음
+         9. 통합 이벤트 위임 (클릭 · 제출 · 변경 · 입력 · 백그라운드 감지)
          ======================================================================= */
-      document.addEventListener('click', function (e) {
-        const btn = e.target.closest('[data-action]');
-        if (!btn) return;
-        const action = btn.getAttribute('data-action');
-        const id = btn.getAttribute('data-id') || '';
-        const val = btn.getAttribute('data-val') || '';
+      document.addEventListener('click', function (ev) {
+        const target = ev.target && ev.target.closest ? ev.target.closest('[data-action]') : null;
+        if (!target) return;
+        const action = target.getAttribute('data-action');
+        const id = target.getAttribute('data-id') || '';
+        const val = target.getAttribute('data-val') || '';
         const user = Logic.getCurrentUser();
 
         if (action === 'close-modal') { closeModal(); return; }
@@ -4616,116 +4575,142 @@
           if (typeof cb === 'function') cb();
           return;
         }
-
-        if (action === 'go-tab') { ui.tab = id; renderApp(); window.scrollTo(0, 0); return; }
+        if (action === 'go-tab') { ui.tab = id; renderApp(); return; }
+        if (action === 'go-event-manage') { ui.tab = 'settings'; ui.settingsSub = 'events'; renderApp(); return; }
         if (action === 'set-event-sub') { ui.eventSub = id; renderApp(); return; }
-        if (action === 'set-settings-sub') { ui.settingsSub = id; renderApp(); return; }
         if (action === 'set-ranking-sub') { ui.rankingSub = id; renderApp(); return; }
         if (action === 'set-rank-att-period') { ui.rankAttPeriod = id; renderApp(); return; }
+        if (action === 'set-settings-sub') { ui.settingsSub = id; renderApp(); return; }
         if (action === 'att-cell-info') { if (val) showToast(val, 'info'); return; }
         if (action === 'export-att-2027-csv') { exportAttendance2027Csv(); return; }
-        if (action === 'go-event-manage') { ui.tab = 'settings'; ui.settingsSub = 'events'; renderApp(); window.scrollTo(0, 0); return; }
-
-        if (action === 'open-login') { openLoginModal(); return; }
-        if (action === 'logout') { Store.setSessionUser(null); showToast('로그아웃되었습니다.', 'info'); renderApp(); return; }
-        if (action === 'toggle-quick-acc') { ui.quickAccOpen = !ui.quickAccOpen; openLoginModal(pendingQrAttendance ? '📷 출석 QR이 인식되었습니다! 로그인하면 자동 출석됩니다.' : ''); return; }
-        if (action === 'fill-login') {
-          const u = Logic.getUser(id);
-          if (!u) return;
-          const sel = document.getElementById('login-user-select');
-          const pw = document.getElementById('login-pw-input');
-          if (sel) sel.value = u.id;
-          if (pw) pw.value = u.password;
-          return;
-        }
+        if (action === 'export-csv') { exportCsv(); return; }
+        if (action === 'backup-json') { backupJson(); return; }
 
         if (action === 'cloud-sync-now') {
-          CloudDB.pull().then(function (r) {
-            if (r.ok) { showToast('☁️ 최신 클라우드 데이터를 불러왔습니다!'); renderApp(); }
-            else showToast('동기화 실패: ' + (r.error || ''), 'error');
+          CloudDB.pull().then(function (res) {
+            if (res.ok) { showToast('☁️ 최신 클라우드 DB를 불러왔습니다!'); renderApp(); }
+            else showToast('DB 동기화 실패: ' + (res.error || '설정 확인'), 'error');
           });
           return;
         }
 
-        // 퀘스트 액션
-        if (action === 'open-my-ledger' && user) { openMyLedgerModal(user); return; }
+        if (action === 'open-login') { openLoginModal(); return; }
+        if (action === 'logout') {
+          Store.setSessionUser(null);
+          releaseWakeLock();
+          closeSleepOverlay();
+          showToast('로그아웃 되었습니다.', 'info');
+          renderApp();
+          return;
+        }
+        if (action === 'toggle-quick-acc') { ui.quickAccOpen = !ui.quickAccOpen; openLoginModal(); return; }
+        if (action === 'fill-login') {
+          const targetU = Logic.getUser(id);
+          const sel = document.getElementById('login-user-select');
+          const pw = document.getElementById('login-pw-input');
+          if (targetU && sel && pw) {
+            sel.value = targetU.id;
+            pw.value = targetU.password || '';
+          }
+          return;
+        }
+
+        if (action === 'open-my-ledger') { if (user) openMyLedgerModal(user); return; }
         if (action === 'open-qr-attendance-guide') { openQrAttendanceGuideModal(); return; }
         if (action === 'open-req-modal') { openRequestModal(id); return; }
         if (action === 'open-charge-modal') { openChargeModal(); return; }
-        if (action === 'charge-start' && user) {
-          const pluggedNow = Boolean(batterySupported && batteryObj && batteryObj.charging);
-          Logic.startCharge(user, pluggedNow);
+        if (action === 'open-quiz-modal') { openQuizModal(); return; }
+        if (action === 'retry-sunday-quiz') { openQuizModal(); return; }
+        if (action === 'open-memory-modal') { openMemoryModal(); return; }
+        if (action === 'open-bingo-cell') { openBingoCellModal(Number(id)); return; }
+        if (action === 'start-name-quiz') { startNameQuiz(); return; }
+        if (action === 'start-event-custom-quiz') { startEventCustomQuiz(); return; }
+        if (action === 'start-ox-mini') { startOxMini(); return; }
+
+        /* 예배시간 충전 액션 */
+        if (action === 'charge-start') {
+          if (!user || user.role !== 'student') return;
+          const isBatPlugged = Boolean(batterySupported && batteryObj && batteryObj.charging);
+          Logic.startCharge(user, isBatPlugged);
           requestWakeLock();
-          showToast(pluggedNow ? '🔌 실제 충전 감지! 예배시간 충전이 시작되었습니다.' : '⚡ 예배시간 충전이 시작되었습니다! 절전 대기화면을 켜보세요.');
+          showToast(isBatPlugged ? '🔌 실제 충전 감지 모드로 시작되었습니다!' : '⚡ 예배 집중 충전이 시작되었습니다!');
           renderApp();
           openChargeModal();
           return;
         }
-        if (action === 'charge-resume' && user) {
-          const curCh = Logic.getChargeState(user.id);
-          if (!curCh) return;
-          if (curCh.pausedReason === 'unplugged' && batterySupported && batteryObj && !batteryObj.charging) {
-            showToast('🔌 충전 케이블을 다시 연결해 주세요!', 'error');
+        if (action === 'charge-resume') {
+          if (!user) return;
+          const ch = Logic.getChargeState(user.id);
+          if (!ch) return;
+          if (ch.pausedReason === 'unplugged' && batterySupported && batteryObj && !batteryObj.charging) {
+            showToast('🔌 충전 케이블을 먼저 연결해 주세요.', 'error');
             return;
           }
           Logic.resumeCharge(user.id);
           requestWakeLock();
-          showToast('⚡ 충전 타이머가 이어서 진행됩니다!');
-          const updatedCh = Logic.getChargeState(user.id);
-          renderApp();
-          if (updatedCh && updatedCh.sleepMode) renderSleepOverlay();
+          showToast('▶️ 충전 타이머가 재개되었습니다!');
+          if (ch.sleepMode) renderSleepOverlay();
           else openChargeModal();
+          renderApp();
           return;
         }
-        if (action === 'enter-sleep-mode' && user) {
-          const curCh = Logic.getChargeState(user.id);
-          if (!curCh) return;
-          curCh.sleepMode = true;
-          Logic.setChargeState(curCh);
+        if (action === 'enter-sleep-mode') {
+          if (!user) return;
+          const ch = Logic.getChargeState(user.id);
+          if (!ch) return;
+          ch.sleepMode = true;
+          Logic.setChargeState(ch);
           closeModal();
-          requestWakeLock();
           renderSleepOverlay();
           return;
         }
-        if (action === 'exit-sleep-mode' && user) {
-          const curCh = Logic.getChargeState(user.id);
-          if (curCh) {
-            curCh.sleepMode = false;
-            Logic.setChargeState(curCh);
+        if (action === 'exit-sleep-mode') {
+          if (!user) return;
+          const ch = Logic.getChargeState(user.id);
+          if (ch) {
+            ch.sleepMode = false;
+            Logic.setChargeState(ch);
           }
           closeSleepOverlay();
           openChargeModal();
           return;
         }
-        if (action === 'charge-cancel' && user) {
-          Logic.setChargeState(null);
-          releaseWakeLock();
-          closeSleepOverlay();
-          closeModal();
-          showToast('충전이 취소되었습니다.', 'info');
-          renderApp();
+        if (action === 'charge-cancel') {
+          if (!user) return;
+          openConfirmModal('충전 취소', '진행 중인 예배시간 충전 기록을 취소할까요?', '취소하기', function () {
+            Logic.setChargeState(null);
+            releaseWakeLock();
+            closeSleepOverlay();
+            showToast('충전이 취소되었습니다.', 'info');
+            renderApp();
+          });
           return;
         }
-        if (action === 'charge-finish' && user) {
+        if (action === 'charge-finish') {
+          if (!user || user.role !== 'student') return;
           const ch = Logic.getChargeState(user.id);
           if (!ch) return;
-          const elapsed = Logic.getChargeElapsedMs(ch);
-          const calc = Logic.calcChargeManna(elapsed);
-          const minMin = Number(Store.state.settings.chargeConfig.minMinutes || 5);
-          if (calc.minutes < minMin) {
-            showModalError('최소 ' + minMin + '분 이상 충전해야 승인 요청이 가능합니다. (현재 ' + calc.minutes + '분)');
+          const cfg = Store.state.settings.chargeConfig;
+          const elapsedMs = Logic.getChargeElapsedMs(ch);
+          const calc = Logic.calcChargeManna(elapsedMs);
+          if (calc.minutes < Number(cfg.minMinutes || 5)) {
+            showModalError('최소 ' + cfg.minMinutes + '분 이상 충전해야 신청할 수 있습니다. (현재 ' + calc.minutes + '분)');
             return;
           }
-          const modeTag = ch.batteryVerified ? '🔌 실제 충전기 연결 감지' : '📱 집중모드 충전';
-          const leaveCnt = Number(ch.bgLeaveCount || 0);
-          const leaveTag = leaveCnt > 0 ? (' · 백그라운드 이탈 ' + leaveCnt + '회(시간 제외)') : ' · 이탈 0회(완벽 집중)';
+          const memoParts = [
+            '충전 시간 ' + calc.minutes + '분 (' + formatChargeElapsed(elapsedMs) + ')',
+            ch.batteryVerified ? '🔌 실제 충전기 연결 인증' : '🌙 예배 집중 모드'
+          ];
+          if ((ch.bgLeaveCount || 0) > 0) memoParts.push('⚠️ 백그라운드 이탈 ' + ch.bgLeaveCount + '회');
+          if ((ch.unplugCount || 0) > 0) memoParts.push('⚠️ 케이블 분리 ' + ch.unplugCount + '회');
+
           Store.state.requests.unshift({
             id: genId('REQ'),
             studentId: user.id,
             questId: 'charge',
             questTitle: '예배시간 충전 (' + calc.minutes + '분)',
             manna: calc.manna,
-            memo: calc.minutes + '분 충전 완료 (' + modeTag + leaveTag + ')',
+            memo: memoParts.join(' · '),
             status: 'pending',
             sundayDate: Store.state.settings.sundayDate || todayStr(),
             createdAt: todayStr() + ' ' + nowTimeStr(),
@@ -4737,23 +4722,20 @@
           releaseWakeLock();
           closeSleepOverlay();
           closeModal();
-          showToast('⚡ ' + calc.minutes + '분 충전 (+' + calc.manna + ' 만나) 승인 요청 완료!');
+          showToast('🔌 충전 종료! +' + calc.manna + ' 만나 승인 요청이 전달되었습니다.');
           renderApp();
           return;
         }
 
-        if (action === 'open-quiz-modal') { openQuizModal(); return; }
-        if (action === 'retry-sunday-quiz') { openQuizModal(); return; }
-        if (action === 'answer-sunday-quiz' && quizSession) {
+        /* 퀴즈·암송 응답 */
+        if (action === 'answer-sunday-quiz') {
+          if (!quizSession) return;
           const q = quizSession.list[quizSession.idx];
-          if (Number(id) === q.ans) { quizSession.correct++; showToast('⭕ 정답입니다!'); }
-          else showToast('❌ 오답입니다! 끝까지 풀고 다시 도전해 보세요.', 'error');
+          if (Number(id) === Number(q.ans)) quizSession.correct++;
           quizSession.idx++;
           renderQuizStep();
           return;
         }
-
-        if (action === 'open-memory-modal') { openMemoryModal(); return; }
         if (action === 'show-memory-hint') {
           const box = document.getElementById('mem-hint-box');
           if (!box) return;
@@ -4765,194 +4747,222 @@
           }, 3000);
           return;
         }
-
-        // 이벤트 게임 액션
-        if (action === 'open-bingo-cell') { openBingoCellModal(Number(id)); return; }
-        if (action === 'start-name-quiz') { startNameQuiz(); return; }
-        if (action === 'answer-name-quiz' && nameQuizSession) {
-          const target = nameQuizSession.targets[nameQuizSession.idx];
-          if (id === target.id) { nameQuizSession.correct++; showToast('🎯 정답! ' + target.name + ' 친구입니다!'); }
-          else showToast('😅 정답은 ' + target.name + ' 친구였어요!', 'error');
+        if (action === 'answer-name-quiz') {
+          if (!nameQuizSession) return;
+          const curTarget = nameQuizSession.targets[nameQuizSession.idx];
+          if (curTarget && curTarget.id === id) nameQuizSession.correct++;
           nameQuizSession.idx++;
           renderNameQuizStep();
           return;
         }
-        if (action === 'start-event-custom-quiz') { startEventCustomQuiz(); return; }
-        if (action === 'answer-event-mc' && eventCustomQuizSession) {
-          const q = eventCustomQuizSession.list[eventCustomQuizSession.idx];
-          if (Number(id) === q.ans) { eventCustomQuizSession.correct++; showToast('⭕ 정답!'); }
-          else showToast('❌ 정답: ' + (q.opts[q.ans] || ''), 'error');
+        if (action === 'answer-event-mc') {
+          if (!eventCustomQuizSession) return;
+          const curQ = eventCustomQuizSession.list[eventCustomQuizSession.idx];
+          if (curQ && Number(id) === Number(curQ.ans)) eventCustomQuizSession.correct++;
           eventCustomQuizSession.idx++;
           renderEventCustomQuizStep();
           return;
         }
-        if (action === 'start-ox-mini') { startOxMini(); return; }
-        if (action === 'answer-ox-mini' && oxMiniSession) {
-          const q = oxMiniSession.list[oxMiniSession.idx];
-          if (id === q.ans) { oxMiniSession.correct++; showToast('⭕ 정답!'); }
-          else showToast('❌ 정답은 ' + q.ans + '였습니다!', 'error');
+        if (action === 'answer-ox-mini') {
+          if (!oxMiniSession) return;
+          const curOx = oxMiniSession.list[oxMiniSession.idx];
+          if (curOx && String(id) === String(curOx.ans)) oxMiniSession.correct++;
           oxMiniSession.idx++;
           renderOxMiniStep();
           return;
         }
 
-        // 승인 반려
-        if (action === 'reject-req' && user && user.role !== 'student') {
+        /* 승인·반려 & 출석부 상태 변경 */
+        if (action === 'approve-req') {
+          if (!user || user.role === 'student') return;
           const req = Store.state.requests.find(function (r) { return r.id === id; });
-          if (req) {
-            req.status = 'rejected';
-            req.reviewedBy = user.name;
-            req.reviewedAt = nowTimeStr();
-            Store.save();
-            showToast('요청이 반려되었습니다.', 'info');
-            renderApp();
-          }
+          if (!req || req.status !== 'pending') return;
+          req.status = 'approved';
+          req.reviewedBy = user.name;
+          req.reviewedAt = todayStr() + ' ' + nowTimeStr();
+          Logic.addManna(req.studentId, req.manna, req.questId || 'quest', req.questTitle, user.name);
+          showToast('✅ 승인 완료! +' + req.manna + ' 만나가 지급되었습니다.');
+          renderApp();
           return;
         }
-
-        // 출석 상태 변경
-        if (action === 'set-att-status' && user && user.role !== 'student') {
-          const dateKey = ui.attDate || todayStr();
-          Logic.setAttendanceRecord(dateKey, id, { status: val, method: 'manual', time: val === 'absent' ? '' : nowTimeStr() });
-          if (val === 'present') {
-            const uk = 'att_' + dateKey;
-            if (!Logic.hasLedgerKey(id, uk)) {
-              Logic.addManna(id, Store.state.settings.rewards.attendance, 'attendance', dateKey + ' 예외출석 인정', user.name, uk);
-              showToast('예외출석 처리 및 만나가 지급되었습니다.');
-            } else {
-              showToast('출석 상태로 변경되었습니다.', 'info');
-            }
+        if (action === 'reject-req') {
+          if (!user || user.role === 'student') return;
+          const req = Store.state.requests.find(function (r) { return r.id === id; });
+          if (!req || req.status !== 'pending') return;
+          req.status = 'rejected';
+          req.reviewedBy = user.name;
+          req.reviewedAt = todayStr() + ' ' + nowTimeStr();
+          Store.save();
+          showToast('요청이 반려되었습니다.', 'info');
+          renderApp();
+          return;
+        }
+        if (action === 'set-att-status') {
+          if (!user || user.role === 'student') return;
+          const dateKey = ui.attDate || Store.state.settings.sundayDate || todayStr();
+          const uk = 'att_' + dateKey;
+          Logic.setAttendanceRecord(dateKey, id, {
+            status: val,
+            method: 'manual',
+            time: val === 'absent' ? '' : nowTimeStr()
+          });
+          if ((val === 'present' || val === 'late') && !Logic.hasLedgerKey(id, uk)) {
+            const reward = Store.state.settings.rewards.attendance;
+            Logic.addManna(id, reward, 'attendance', dateKey + ' 교사 출석 확인', user.name, uk);
+            showToast('✔ 출석 처리 및 +' + reward + ' 만나 지급 완료!');
           } else {
-            showToast(val === 'late' ? '지각으로 기록되었습니다.' : '결석으로 기록되었습니다.', 'info');
+            showToast('출결 상태가 저장되었습니다.', 'info');
           }
           renderApp();
           return;
         }
 
-        // 부장 전용 CRUD 모달 열기/삭제
-        if (action === 'open-edit-director' && user && user.role === 'director') { openEditDirectorModal(); return; }
-        if (action === 'open-group-modal' && user && user.role === 'director') { openGroupModal(id || null); return; }
-        if (action === 'delete-group' && user && user.role === 'director') {
-          openConfirmModal('반(그룹) 삭제', '이 반을 삭제하면 소속 학생은 미배정 상태가 됩니다. 삭제할까요?', '삭제', function () {
-            Store.state.groups = Store.state.groups.filter(function (g) { return g.id !== id; });
-            Store.state.users.forEach(function (u) { if (u.groupId === id) u.groupId = null; });
-            Store.save(); showToast('반(그룹)이 삭제되었습니다.', 'info'); renderApp();
-          });
-          return;
-        }
-        if (action === 'open-teacher-modal' && user && user.role === 'director') { openTeacherModal(id || null); return; }
-        if (action === 'open-student-modal' && user && user.role === 'director') { openStudentModal(id || null); return; }
-        if (action === 'open-excel-import' && user && user.role === 'director') { openExcelImportModal(); return; }
-        if (action === 'download-student-template' && user && user.role === 'director') { downloadStudentTemplateCsv(); return; }
-        if (action === 'apply-excel-import' && user && user.role === 'director') { applyExcelImport(); return; }
-        if (action === 'delete-user' && user && user.role === 'director') {
-          const target = Logic.getUser(id);
-          if (!target || target.role === 'director') return;
-          openConfirmModal('멤버 삭제', target.name + ' 멤버를 명단에서 삭제할까요?', '삭제', function () {
-            Store.state.users = Store.state.users.filter(function (u) { return u.id !== id; });
-            Store.state.groups.forEach(function (g) {
-              if (g.teacherId === id) g.teacherId = '';
-              if (g.teacherId2 === id) g.teacherId2 = '';
-            });
-            Store.save(); showToast(target.name + ' 멤버가 삭제되었습니다.', 'info'); renderApp();
-          });
-          return;
-        }
-        if (action === 'open-core-quest-modal' && user && user.role === 'director') { openCoreQuestModal(id); return; }
-        if (action === 'open-special-quest-modal' && user && user.role === 'director') { openSpecialQuestModal(id); return; }
-        if (action === 'delete-special-quest' && user && user.role === 'director') {
-          openConfirmModal('특별 퀘스트 삭제', '이 특별 퀘스트 항목을 삭제할까요?', '삭제', function () {
-            Store.state.settings.specialQuests = Store.state.settings.specialQuests.filter(function (x) { return x.id !== id; });
-            Store.save(); showToast('특별 퀘스트가 삭제되었습니다.', 'info'); renderApp();
-          });
-          return;
-        }
+        /* 멤버·반·퀘스트·이벤트·운영 관리 모달 및 버튼 */
+        if (action === 'open-edit-director') { openEditDirectorModal(); return; }
+        if (action === 'open-group-modal') { openGroupModal(id || null); return; }
+        if (action === 'open-teacher-modal') { openTeacherModal(id || null); return; }
+        if (action === 'open-student-modal') { openStudentModal(id || null); return; }
+        if (action === 'open-excel-import') { openExcelImportModal(); return; }
+        if (action === 'download-student-template') { downloadStudentTemplateCsv(); return; }
+        if (action === 'apply-excel-import') { applyExcelImport(); return; }
+        if (action === 'open-core-quest-modal') { openCoreQuestModal(id); return; }
+        if (action === 'open-special-quest-modal') { openSpecialQuestModal(id); return; }
+        if (action === 'open-event-mc-modal') { openEventMcModal(id || null); return; }
+        if (action === 'open-event-ox-modal') { openEventOxModal(id || null); return; }
+        if (action === 'open-sunday-quiz-modal') { openSundayQuizModal(id || null); return; }
+        if (action === 'open-qr-projector') { openQrProjectorModal(id || 'attendance'); return; }
 
-        if (action === 'toggle-all-pw' && user && user.role === 'director') {
-          ui.showAllPasswords = !ui.showAllPasswords;
-          renderApp();
-          return;
-        }
-        if (action === 'toggle-one-pw' && user && user.role === 'director') {
-          ui.revealedPwIds[id] = !ui.revealedPwIds[id];
-          renderApp();
-          return;
-        }
+        if (action === 'toggle-all-pw') { ui.showAllPasswords = !ui.showAllPasswords; renderApp(); return; }
+        if (action === 'toggle-one-pw') { ui.revealedPwIds[id] = !ui.revealedPwIds[id]; renderApp(); return; }
 
-        // 이벤트 관리 (부장 + 레크레이션 담당선생님)
-        if (action === 'fill-today-round' && Logic.isRecreationManager(user)) {
+        if (action === 'fill-today-round') {
           const inp = document.getElementById('ev-round-input');
           if (inp) inp.value = todayStr();
           return;
         }
-        if (action === 'open-event-mc-modal' && Logic.isRecreationManager(user)) { openEventMcModal(id || null); return; }
-        if (action === 'delete-event-mc' && Logic.isRecreationManager(user)) {
-          Store.state.settings.eventContent.quiz.customQuestions = Store.state.settings.eventContent.quiz.customQuestions.filter(function (x) { return x.id !== id; });
-          Store.save(); showToast('문제가 삭제되었습니다.', 'info'); renderApp(); return;
+
+        if (action === 'delete-group') {
+          const g = Logic.getGroup(id);
+          if (!g) return;
+          openConfirmModal('반(그룹) 삭제', '[' + g.name + '] 반을 삭제할까요? 소속 학생은 미배정 상태가 됩니다.', '삭제', function () {
+            Store.state.groups = Store.state.groups.filter(function (x) { return x.id !== id; });
+            Store.state.users.forEach(function (u) { if (u.groupId === id) u.groupId = null; });
+            Store.save();
+            showToast('반이 삭제되었습니다.', 'info');
+            renderApp();
+          });
+          return;
         }
-        if (action === 'open-event-ox-modal' && Logic.isRecreationManager(user)) { openEventOxModal(id || null); return; }
-        if (action === 'delete-event-ox' && Logic.isRecreationManager(user)) {
-          Store.state.settings.eventContent.quiz.oxQuestions = Store.state.settings.eventContent.quiz.oxQuestions.filter(function (x) { return x.id !== id; });
-          Store.save(); showToast('OX 문제가 삭제되었습니다.', 'info'); renderApp(); return;
+        if (action === 'delete-user') {
+          const u = Logic.getUser(id);
+          if (!u || u.role === 'director') return;
+          openConfirmModal('멤버 삭제', '[' + u.name + '] 님을 명단에서 삭제할까요?', '삭제', function () {
+            Store.state.users = Store.state.users.filter(function (x) { return x.id !== id; });
+            if (u.role === 'teacher') {
+              Store.state.groups.forEach(function (g) {
+                if (g.teacherId === id) g.teacherId = '';
+                if (g.teacherId2 === id) g.teacherId2 = '';
+              });
+            }
+            if (Store.state.currentUserId === id) Store.setSessionUser(null);
+            Store.save();
+            showToast('삭제되었습니다.', 'info');
+            renderApp();
+          });
+          return;
         }
-        if (action === 'delete-rolling' && Logic.isRecreationManager(user)) {
-          Store.state.eventData.rolling = Store.state.eventData.rolling.filter(function (x) { return x.id !== id; });
-          Store.save(); showToast('메시지가 삭제되었습니다.', 'info'); renderApp(); return;
+        if (action === 'delete-special-quest') {
+          openConfirmModal('특별 퀘스트 삭제', '이 특별 퀘스트를 삭제할까요?', '삭제', function () {
+            Store.state.settings.specialQuests = (Store.state.settings.specialQuests || []).filter(function (x) { return x.id !== id; });
+            Store.save();
+            showToast('특별 퀘스트가 삭제되었습니다.', 'info');
+            renderApp();
+          });
+          return;
+        }
+        if (action === 'delete-event-mc') {
+          openConfirmModal('문제 삭제', '이 4지선다 문제를 삭제할까요?', '삭제', function () {
+            Store.state.settings.eventContent.quiz.customQuestions =
+              (Store.state.settings.eventContent.quiz.customQuestions || []).filter(function (x) { return x.id !== id; });
+            Store.save();
+            showToast('문제가 삭제되었습니다.', 'info');
+            renderApp();
+          });
+          return;
+        }
+        if (action === 'delete-event-ox') {
+          openConfirmModal('OX 삭제', '이 O/X 문제를 삭제할까요?', '삭제', function () {
+            Store.state.settings.eventContent.quiz.oxQuestions =
+              (Store.state.settings.eventContent.quiz.oxQuestions || []).filter(function (x) { return x.id !== id; });
+            Store.save();
+            showToast('OX 문제가 삭제되었습니다.', 'info');
+            renderApp();
+          });
+          return;
+        }
+        if (action === 'delete-rolling') {
+          openConfirmModal('메시지 삭제', '이 롤링페이퍼 메시지를 삭제할까요?', '삭제', function () {
+            Store.state.eventData.rolling = (Store.state.eventData.rolling || []).filter(function (x) { return x.id !== id; });
+            Store.save();
+            showToast('메시지가 삭제되었습니다.', 'info');
+            renderApp();
+          });
+          return;
+        }
+        if (action === 'delete-sunday-quiz') {
+          openConfirmModal('2부 퀴즈 삭제', '이 2부 말씀퀴즈 문제를 삭제할까요?', '삭제', function () {
+            Store.state.quizzes = Store.state.quizzes.filter(function (x) { return x.id !== id; });
+            Store.save();
+            showToast('퀴즈 문제가 삭제되었습니다.', 'info');
+            renderApp();
+          });
+          return;
         }
 
-        // 주일 2부 퀴즈 / QR / DB / 백업 (부장 전용)
-        if (action === 'open-sunday-quiz-modal' && user && user.role === 'director') { openSundayQuizModal(id || null); return; }
-        if (action === 'delete-sunday-quiz' && user && user.role === 'director') {
-          Store.state.quizzes = Store.state.quizzes.filter(function (x) { return x.id !== id; });
-          Store.save(); showToast('2부 퀴즈 문제가 삭제되었습니다.', 'info'); renderApp(); return;
-        }
-        if (action === 'open-qr-projector' && user && user.role === 'director') { openQrProjectorModal(id || 'attendance'); return; }
-        if (action === 'regen-att-code' && user && user.role === 'director') {
+        if (action === 'regen-att-code') {
           Store.state.settings.attendanceCode = random4Code();
           Store.save();
-          showToast('🔄 새 출석 보안코드 [' + Store.state.settings.attendanceCode + ']가 발급되었습니다!');
+          showToast('🔄 출석 QR 보안코드가 [' + Store.state.settings.attendanceCode + ']로 변경되었습니다.');
           renderApp();
           return;
         }
         if (action === 'copy-qr-url') {
           const base = getBaseUrl();
-          const url = id === 'quiz'
-            ? base + '?qr=quiz'
-            : (id === 'event' ? base + '?qr=event' : base + '?qr=attendance&code=' + encodeURIComponent(Store.state.settings.attendanceCode));
-          copyText(url, '📋 QR 링크 주소가 복사되었습니다!');
+          let url = base + '?qr=attendance&code=' + encodeURIComponent(Store.state.settings.attendanceCode);
+          if (id === 'quiz') url = base + '?qr=quiz';
+          else if (id === 'event') url = base + '?qr=event';
+          copyText(url, '📋 QR 접속 주소가 복사되었습니다!');
           return;
         }
-        if (action === 'test-att-qr' && user && user.role === 'director') {
-          Store.setSessionUser(null);
+        if (action === 'test-att-qr') {
           pendingQrAttendance = { code: Store.state.settings.attendanceCode };
-          renderApp();
-          openLoginModal('🧪 [테스트] 출석 QR 스캔 완료! 학생 계정으로 로그인하면 자동 출석됩니다.');
+          if (user && user.role === 'student') executeQrAttendance(user);
+          else openLoginModal('🧪 출석 QR 체험: 학생 계정으로 로그인하면 자동 출석 처리됩니다.');
           return;
         }
         if (action === 'copy-sql') {
-          copyText(SUPABASE_SETUP_SQL, '📋 테이블 생성 SQL이 복사되었습니다! Supabase SQL Editor에 붙여넣고 Run 하세요.');
+          copyText(SUPABASE_SETUP_SQL, '📋 Supabase 테이블 생성 SQL이 복사되었습니다!');
           return;
         }
         if (action === 'copy-deploy-config') {
           const c = CloudDB.getCreds();
-          if (!c.url || !c.anonKey) { showToast('먼저 Supabase URL과 Key를 입력해 연결 저장해 주세요.', 'error'); return; }
           const snippet =
-            '      const DEFAULT_CLOUD_CONFIG = {\n' +
-            '        url: \'' + c.url + '\',\n' +
-            '        anonKey: \'' + c.anonKey + '\'\n' +
-            '      };';
-          copyText(snippet, '📋 배포용 코드 2줄 복사 완료! index.html 상단 DEFAULT_CLOUD_CONFIG에 붙여넣으세요.');
+            "      const DEFAULT_CLOUD_CONFIG = {\n" +
+            "        url: '" + c.url + "',\n" +
+            "        anonKey: '" + c.anonKey + "'\n" +
+            "      };";
+          copyText(snippet, '📋 index.html 배포용 코드 2줄이 복사되었습니다!');
           return;
         }
-        if (action === 'export-csv' && user && user.role === 'director') { exportCsv(); return; }
-        if (action === 'backup-json' && user && user.role === 'director') { downloadJsonBackup(); return; }
       });
 
-      document.addEventListener('submit', function (e) {
-        const form = e.target.closest('form[data-action]');
-        if (!form) return;
-        e.preventDefault();
+      document.addEventListener('submit', function (ev) {
+        const form = ev.target;
+        if (!form || !form.getAttribute) return;
         const action = form.getAttribute('data-action');
+        if (!action) return;
+        ev.preventDefault();
+
         const id = form.getAttribute('data-id') || '';
         const fd = new FormData(form);
         const user = Logic.getCurrentUser();
@@ -4960,24 +4970,35 @@
         if (action === 'submit-login') {
           const uid = String(fd.get('userId') || '').trim();
           const pw = String(fd.get('password') || '').trim();
-          const target = Logic.getUser(uid);
-          if (!target) return showModalError('이름을 선택해 주세요.');
-          if (String(target.password) !== pw) return showModalError('비밀번호가 일치하지 않습니다.');
-          Store.setSessionUser(target.id);
+          const targetU = Logic.getUser(uid);
+          if (!targetU) { showModalError('본인 이름을 선택해 주세요.'); return; }
+          if (String(targetU.password) !== pw) { showModalError('비밀번호가 일치하지 않습니다.'); return; }
+          Store.setSessionUser(targetU.id);
           closeModal();
-          showToast(target.name + '님 환영합니다! 🙌');
+          showToast(targetU.name + '님 환영합니다! 🙌');
           renderApp();
-          if (pendingQrAttendance) executeQrAttendance(target);
+          if (pendingQrAttendance) executeQrAttendance(targetU);
           return;
         }
 
-        if (action === 'submit-quest-req' && user && user.role === 'student') {
+        if (action === 'change-own-pw') {
+          if (!user) return;
+          const npw = String(fd.get('newPassword') || '').trim();
+          if (npw.length < 4) { showToast('비밀번호는 4자 이상 입력해 주세요.', 'error'); return; }
+          user.password = npw;
+          Store.save();
+          form.reset();
+          showToast('🔐 비밀번호가 변경되었습니다!');
+          return;
+        }
+
+        if (action === 'submit-quest-req') {
+          if (!user || user.role !== 'student') return;
           const meta = Logic.getQuestMeta(id);
           if (!meta) return;
           if (Logic.getActiveRequestForQuest(user.id, id)) {
             closeModal();
             showToast('이미 신청되었습니다.', 'info');
-            renderApp();
             return;
           }
           Store.state.requests.unshift({
@@ -4995,16 +5016,17 @@
           });
           Store.save();
           closeModal();
-          showToast('✨ ' + meta.title + ' 승인 요청을 보냈습니다!');
+          showToast('✨ [' + meta.title + '] 승인 요청이 선생님께 전달되었습니다!');
           renderApp();
           return;
         }
 
-        if (action === 'submit-memory' && user) {
-          const input = String(fd.get('text') || '').trim();
-          const acc = calcTextAccuracy(Store.state.settings.memoryVerse.text, input);
+        if (action === 'submit-memory') {
+          if (!user) return;
+          const inputTxt = String(fd.get('text') || '').trim();
+          const acc = calcTextAccuracy(Store.state.settings.memoryVerse.text, inputTxt);
           if (acc < 85) {
-            showModalError('정확도가 ' + acc + '%입니다. 85% 이상 맞혀야 통과합니다! (3초 힌트를 활용해 보세요)');
+            showModalError('정확도 ' + acc + '%입니다. 85% 이상 달성해야 완료됩니다! (3초 힌트를 활용해 보세요)');
             return;
           }
           const dateKey = Store.state.settings.sundayDate || todayStr();
@@ -5012,351 +5034,302 @@
           const reward = Store.state.settings.rewards.memory;
           let rewarded = false;
           if (user.role === 'student' && !Logic.hasLedgerKey(user.id, uk)) {
-            Logic.addManna(user.id, reward, 'memory', dateKey + ' 암송 챌린지 (' + acc + '%)', '시스템', uk);
+            Logic.addManna(user.id, reward, 'memory', dateKey + ' 암송 성공 (' + acc + '%)', '시스템', uk);
             rewarded = true;
           }
           closeModal();
-          showToast(rewarded ? ('🎉 정확도 ' + acc + '% 통과! +' + reward + ' 만나 즉시 지급!') : ('🎉 정확도 ' + acc + '% 통과!'));
+          showToast(rewarded ? ('✍️ 암송 성공 (' + acc + '%)! +' + reward + ' 만나 지급!') : ('✍️ 암송 성공 (' + acc + '%)!'));
           renderApp();
           return;
         }
 
-        if (action === 'save-bingo-cell' && user) {
-          const idx = Number(id);
-          const val = String(fd.get('val') || '').trim();
-          if (!val) return showModalError('내용을 입력해 주세요.');
+        if (action === 'save-bingo-cell') {
+          if (!user) return;
+          const cellIdx = Number(id);
+          const valStr = String(fd.get('val') || '').trim();
+          if (!valStr) { showModalError('내용을 입력해 주세요.'); return; }
           const s = Store.state.settings;
           const roundId = s.activeEventRoundId;
           const key = roundId + '_' + user.id;
-          if (!Array.isArray(Store.state.eventData.bingo[key]) || Store.state.eventData.bingo[key].length !== 9) {
+          if (!Store.state.eventData.bingo[key] || Store.state.eventData.bingo[key].length !== 9) {
             Store.state.eventData.bingo[key] = Array(9).fill('');
           }
-          const wasEmpty = !Store.state.eventData.bingo[key][idx];
-          Store.state.eventData.bingo[key][idx] = val;
-          Store.save();
+          Store.state.eventData.bingo[key][cellIdx] = valStr;
+          const cells = Store.state.eventData.bingo[key];
 
-          if (user.role === 'student' && wasEmpty) {
-            const cellKey = 'bingo_cell_' + roundId + '_' + idx;
-            if (!Logic.hasLedgerKey(user.id, cellKey)) {
-              Logic.addManna(user.id, s.rewards.bingoCell, 'event', '[' + roundId + '] 빙고 ' + (idx + 1) + '번 칸 달성', '시스템', cellKey);
+          let msg = '🧩 빙고 칸이 저장되었습니다!';
+          if (user.role === 'student') {
+            const cellUk = 'bingo_cell_' + roundId + '_' + cellIdx;
+            if (!Logic.hasLedgerKey(user.id, cellUk) && s.rewards.bingoCell > 0) {
+              Logic.addManna(user.id, s.rewards.bingoCell, 'event', '[' + roundId + '] 빙고 #' + (cellIdx + 1) + ' 달성', '시스템', cellUk);
+              msg = '🧩 빙고 저장! +' + s.rewards.bingoCell + ' 만나 적립!';
             }
-            const cells = Store.state.eventData.bingo[key];
             const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
             const hasLine = lines.some(function (l) { return cells[l[0]] && cells[l[1]] && cells[l[2]]; });
-            const lineKey = 'bingo_line_' + roundId;
-            if (hasLine && !Logic.hasLedgerKey(user.id, lineKey)) {
-              Logic.addManna(user.id, s.rewards.eventComplete, 'event', '[' + roundId + '] 빙고 1줄 완성 보너스', '시스템', lineKey);
-              showToast('🎉 빙고 1줄 완성! 보너스 +' + s.rewards.eventComplete + ' 만나 적립!');
-            } else {
-              showToast('✅ 빙고 칸 완료! +' + s.rewards.bingoCell + ' 만나!');
+            const lineUk = 'bingo_line_' + roundId;
+            if (hasLine && !Logic.hasLedgerKey(user.id, lineUk) && s.rewards.eventComplete > 0) {
+              Logic.addManna(user.id, s.rewards.eventComplete, 'event', '[' + roundId + '] 빙고 1줄 완성 보너스', '시스템', lineUk);
+              msg = '🎉 빙고 1줄 완성! 보너스 +' + s.rewards.eventComplete + ' 만나 적립!';
             }
-          } else {
-            showToast('빙고 칸이 저장되었습니다.');
           }
+          Store.save();
           closeModal();
+          showToast(msg);
           renderApp();
           return;
         }
 
         if (action === 'submit-rolling') {
-          if (!user) { openLoginModal('롤링페이퍼 작성을 위해 먼저 로그인해 주세요.'); return; }
-          const to = String(fd.get('to') || '').trim();
-          const text = String(fd.get('text') || '').trim();
-          if (!to || !text) return;
-          const roundId = Store.state.settings.activeEventRoundId;
+          if (!user) { openLoginModal('롤링페이퍼를 남기려면 먼저 로그인해 주세요.'); return; }
+          const toStr = String(fd.get('to') || '').trim();
+          const txtStr = String(fd.get('text') || '').trim();
+          if (!toStr || !txtStr) return;
+          const s = Store.state.settings;
+          const roundId = s.activeEventRoundId;
           Store.state.eventData.rolling.unshift({
             id: genId('RP'),
             roundId: roundId,
             author: user.name,
-            to: to,
-            text: text,
+            to: toStr,
+            text: txtStr,
             date: todayStr()
           });
-          Store.save();
           const uk = 'evt_rolling_' + roundId;
+          let rewarded = false;
           if (user.role === 'student' && !Logic.hasLedgerKey(user.id, uk)) {
-            const reward = Store.state.settings.rewards.eventComplete;
-            Logic.addManna(user.id, reward, 'event', '[' + roundId + '] 롤링페이퍼 참여', '시스템', uk);
-            showToast('💌 따뜻한 메시지 등록 완료! +' + reward + ' 만나 적립!');
-          } else {
-            showToast('💌 메시지가 등록되었습니다!');
+            Logic.addManna(user.id, s.rewards.eventComplete, 'event', '[' + roundId + '] 롤링페이퍼 참여', '시스템', uk);
+            rewarded = true;
           }
-          renderApp();
-          return;
-        }
-
-        if (action === 'update-self-pw' && user) {
-          const curPw = String(fd.get('curPw') || '').trim();
-          const newPw = String(fd.get('newPw') || '').trim();
-          if (curPw !== String(user.password)) return showToast('현재 비밀번호가 틀렸습니다.', 'error');
-          if (newPw.length < 4) return showToast('새 비밀번호는 4자리 이상이어야 합니다.', 'error');
-          user.password = newPw;
           Store.save();
-          showToast('🔑 비밀번호가 성공적으로 변경되었습니다!');
+          showToast(rewarded ? ('💌 메시지 등록 완료! +' + s.rewards.eventComplete + ' 만나 적립!') : '💌 따뜻한 메시지가 등록되었습니다!');
           renderApp();
           return;
         }
 
-        if (action === 'approve-req' && user && user.role !== 'student') {
-          const req = Store.state.requests.find(function (r) { return r.id === id; });
-          if (!req || req.status !== 'pending') return;
-          const manna = Number(fd.get('manna') || req.manna || 0);
-          req.status = 'approved';
-          req.manna = manna;
-          req.reviewedBy = user.name;
-          req.reviewedAt = nowTimeStr();
-          Logic.addManna(req.studentId, manna, req.questId, req.questTitle + ' (승인)', user.name);
-          showToast('✅ 승인 완료! +' + manna + ' 만나가 지급되었습니다.');
-          renderApp();
-          return;
-        }
-
-        if (action === 'save-att-memo' && user && user.role !== 'student') {
-          const dateKey = ui.attDate || todayStr();
+        if (action === 'save-att-memo') {
+          const dateKey = ui.attDate || Store.state.settings.sundayDate || todayStr();
           Logic.setAttendanceRecord(dateKey, id, { memo: String(fd.get('memo') || '').trim() });
-          showToast('📝 출석/결석 메모가 저장되었습니다.');
-          renderApp();
+          showToast('출결 메모가 저장되었습니다.');
           return;
         }
 
-        // 부장 전용 저장 핸들러
-        if (action === 'save-director' && user && user.role === 'director') {
+        if (action === 'save-director') {
           const dir = Logic.getDirector();
-          const name = String(fd.get('name') || '').trim();
-          const pw = String(fd.get('password') || '').trim();
-          if (!name || pw.length < 4) return showModalError('이름과 4자리 이상 비밀번호를 입력해 주세요.');
-          dir.name = name;
+          if (!dir) return;
+          dir.name = String(fd.get('name') || '').trim() || dir.name;
           dir.phone = String(fd.get('phone') || '').trim();
-          dir.password = pw;
+          dir.password = String(fd.get('password') || '').trim() || dir.password;
           Store.save();
           closeModal();
-          showToast('👑 부장 정보가 [' + name + ']님으로 저장되었습니다!');
+          showToast('👑 부장 정보가 수정되었습니다.');
           renderApp();
           return;
         }
 
-        if (action === 'save-group' && user && user.role === 'director') {
+        if (action === 'save-group') {
           const name = String(fd.get('name') || '').trim();
-          let teacherId = String(fd.get('teacherId') || '').trim();
-          let teacherId2 = String(fd.get('teacherId2') || '').trim();
-          if (!name) return showModalError('반 이름을 입력해 주세요.');
-          if (teacherId && teacherId2 === teacherId) teacherId2 = '';
-          if (!teacherId && teacherId2) { teacherId = teacherId2; teacherId2 = ''; }
+          const t1 = String(fd.get('teacherId') || '').trim();
+          let t2 = String(fd.get('teacherId2') || '').trim();
+          if (t2 && t2 === t1) t2 = '';
+          if (!name) { showModalError('반 이름을 입력해 주세요.'); return; }
           if (id) {
             const g = Logic.getGroup(id);
-            if (g) { g.name = name; g.teacherId = teacherId; g.teacherId2 = teacherId2; }
+            if (g) { g.name = name; g.teacherId = t1; g.teacherId2 = t2; }
           } else {
-            Store.state.groups.push({ id: genId('G'), name: name, teacherId: teacherId, teacherId2: teacherId2 });
+            Store.state.groups.push({ id: genId('G'), name: name, teacherId: t1, teacherId2: t2 });
           }
           Store.save();
           closeModal();
-          showToast('🛡️ 반(그룹) 정보가 저장되었습니다!');
+          showToast('🛡️ 반 정보가 저장되었습니다.');
           renderApp();
           return;
         }
 
-        if (action === 'save-teacher' && user && user.role === 'director') {
+        if (action === 'save-teacher') {
           const name = String(fd.get('name') || '').trim();
-          const phone = String(fd.get('phone') || '').trim();
-          const pw = String(fd.get('password') || '').trim();
-          if (!name || pw.length < 4) return showModalError('이름과 4자리 이상 비밀번호를 입력해 주세요.');
+          const phone = normalizePhone(fd.get('phone') || '');
+          const password = String(fd.get('password') || '').trim() || '1111';
+          if (!name) { showModalError('선생님 이름을 입력해 주세요.'); return; }
           if (id) {
             const t = Logic.getUser(id);
-            if (t) { t.name = name; t.phone = phone; t.password = pw; }
+            if (t) { t.name = name; t.phone = phone; t.password = password; }
           } else {
-            Store.state.users.push({ id: genId('T'), role: 'teacher', name: name, phone: phone, password: pw, gender: '', grade: '교사', birthday: '', groupId: null });
+            Store.state.users.push({
+              id: genId('T'), role: 'teacher', name: name, phone: phone, password: password,
+              gender: '', grade: '교사', birthday: '0101', groupId: null
+            });
           }
           Store.save();
           closeModal();
-          showToast('📘 담당선생님 정보가 저장되었습니다!');
+          showToast('📘 담당선생님 정보가 저장되었습니다.');
           renderApp();
           return;
         }
 
-        if (action === 'save-student' && user && user.role === 'director') {
+        if (action === 'save-student') {
           const name = String(fd.get('name') || '').trim();
           const grade = String(fd.get('grade') || '중1').trim();
           const gender = String(fd.get('gender') || '남').trim();
           const groupId = String(fd.get('groupId') || '').trim() || null;
-          const phone = String(fd.get('phone') || '').trim();
-          const birthday = String(fd.get('birthday') || '').trim();
-          let pw = String(fd.get('password') || '').trim();
-          if (!name) return showModalError('학생 이름을 입력해 주세요.');
-          if (!pw) pw = computeStudentPassword(birthday, phone);
+          const phone = normalizePhone(fd.get('phone') || '');
+          const birthday = normalizeBirthdayToMmdd(fd.get('birthday') || '');
+          const rawPw = String(fd.get('password') || '').trim();
+          const password = rawPw || computeStudentPassword(birthday, phone);
+          if (!name) { showModalError('학생 이름을 입력해 주세요.'); return; }
 
           if (id) {
             const st = Logic.getUser(id);
             if (st) {
               st.name = name; st.grade = grade; st.gender = gender;
-              st.groupId = groupId; st.phone = phone; st.birthday = birthday; st.password = pw;
+              st.groupId = groupId; st.phone = phone; st.birthday = birthday; st.password = password;
             }
           } else {
             Store.state.users.push({
-              id: genId('S'),
-              role: 'student',
-              name: name,
-              grade: grade,
-              gender: gender,
-              groupId: groupId,
-              phone: phone,
-              birthday: birthday,
-              password: pw
+              id: genId('S'), role: 'student', name: name, grade: grade, gender: gender,
+              groupId: groupId, phone: phone, birthday: birthday, password: password
             });
           }
           Store.save();
           closeModal();
-          showToast('🎒 학생 정보가 저장되었습니다!');
+          showToast('🎒 학생 정보가 저장되었습니다.');
           renderApp();
           return;
         }
 
-        if (action === 'save-rewards' && user && user.role === 'director') {
-          Store.state.settings.rewards = {
-            attendance: Number(fd.get('attendance') || 0),
-            usher: Number(fd.get('usher') || 0),
-            bible: Number(fd.get('bible') || 0),
-            prayer: Number(fd.get('prayer') || 0),
-            quizPerQuestion: Number(fd.get('quizPerQuestion') || 0),
-            memory: Number(fd.get('memory') || 0),
-            saturday: Number(fd.get('saturday') || 0),
-            praise: Number(fd.get('praise') || 0),
-            eventComplete: Number(fd.get('eventComplete') || 0),
-            bingoCell: Number(fd.get('bingoCell') || 0)
-          };
+        if (action === 'save-rewards') {
+          const r = Store.state.settings.rewards;
+          ['attendance','usher','bible','prayer','quizPerQuestion','memory','saturday','praise','eventComplete','bingoCell'].forEach(function (k) {
+            r[k] = Number(fd.get(k) || 0);
+          });
           Store.state.settings.chargeConfig = {
             ratePerMinute: Number(fd.get('ratePerMinute') || 1),
             minMinutes: Number(fd.get('minMinutes') || 5),
             maxManna: Number(fd.get('maxManna') || 60)
           };
           Store.save();
-          showToast('💰 만나 금액 설정이 저장되었습니다!');
+          showToast('💰 만나 금액 설정이 저장되었습니다.');
           renderApp();
           return;
         }
 
-        if (action === 'save-req-memo-placeholder' && user && user.role === 'director') {
-          const ph = String(fd.get('reqMemoPlaceholder') || '').trim();
-          if (!ph) return;
-          Store.state.settings.reqMemoPlaceholder = ph;
+        if (action === 'save-req-memo-placeholder') {
+          Store.state.settings.reqMemoPlaceholder = String(fd.get('reqMemoPlaceholder') || '').trim();
           Store.save();
-          showToast('📝 기본 인증메모 안내 문구가 저장되었습니다!');
+          showToast('📝 기본 인증메모 안내 문구가 저장되었습니다.');
           renderApp();
           return;
         }
 
-        if (action === 'save-core-quest' && user && user.role === 'director') {
+        if (action === 'save-core-quest') {
           const cq = Store.state.settings.coreQuests || createDefaultCoreQuests();
-          if (!cq[id]) return;
-          const title = String(fd.get('title') || '').trim();
-          if (!title) return showModalError('퀘스트 이름을 입력해 주세요.');
-          cq[id].icon = String(fd.get('icon') || cq[id].icon || '✨').trim();
-          cq[id].title = title;
-          cq[id].desc = String(fd.get('desc') || '').trim();
-          if (fd.has('memoPlaceholder')) {
-            cq[id].memoPlaceholder = String(fd.get('memoPlaceholder') || '').trim();
+          if (cq[id]) {
+            cq[id].icon = String(fd.get('icon') || cq[id].icon).trim() || cq[id].icon;
+            cq[id].title = String(fd.get('title') || cq[id].title).trim() || cq[id].title;
+            cq[id].desc = String(fd.get('desc') || '').trim();
+            if (fd.has('memoPlaceholder')) cq[id].memoPlaceholder = String(fd.get('memoPlaceholder') || '').trim();
+            Store.state.settings.coreQuests = cq;
+            Store.save();
+            closeModal();
+            showToast('✏️ 핵심 퀘스트 내용이 수정되었습니다.');
+            renderApp();
           }
-          Store.state.settings.coreQuests = cq;
-          Store.save();
-          closeModal();
-          showToast('✏️ ' + cq[id].num + '번 퀘스트 내용이 수정되었습니다!');
-          renderApp();
           return;
         }
 
-        if (action === 'add-special-quest' && user && user.role === 'director') {
+        if (action === 'add-special-quest') {
           const title = String(fd.get('title') || '').trim();
           if (!title) return;
           Store.state.settings.specialQuests.push({
             id: genId('SQ'),
             icon: String(fd.get('icon') || '🌟').trim() || '🌟',
             title: title,
-            manna: Number(fd.get('manna') || 20),
+            manna: Number(fd.get('manna') || 0),
             desc: String(fd.get('desc') || '').trim(),
             memoPlaceholder: String(fd.get('memoPlaceholder') || '').trim()
           });
           Store.save();
-          showToast('✨ 새 특별 퀘스트가 추가되었습니다!');
+          showToast('✨ 특별 퀘스트가 추가되었습니다.');
           renderApp();
           return;
         }
 
-        if (action === 'save-special-quest' && user && user.role === 'director') {
-          const sq = Store.state.settings.specialQuests.find(function (x) { return x.id === id; });
-          if (!sq) return;
-          sq.icon = String(fd.get('icon') || '🌟').trim() || '🌟';
-          sq.title = String(fd.get('title') || '').trim();
-          sq.manna = Number(fd.get('manna') || 0);
-          sq.desc = String(fd.get('desc') || '').trim();
-          sq.memoPlaceholder = String(fd.get('memoPlaceholder') || '').trim();
-          Store.save();
-          closeModal();
-          showToast('✨ 특별 퀘스트가 수정되었습니다!');
-          renderApp();
+        if (action === 'save-special-quest') {
+          const sq = (Store.state.settings.specialQuests || []).find(function (x) { return x.id === id; });
+          if (sq) {
+            sq.icon = String(fd.get('icon') || '🌟').trim() || '🌟';
+            sq.title = String(fd.get('title') || '').trim() || sq.title;
+            sq.manna = Number(fd.get('manna') || 0);
+            sq.desc = String(fd.get('desc') || '').trim();
+            sq.memoPlaceholder = String(fd.get('memoPlaceholder') || '').trim();
+            Store.save();
+            closeModal();
+            showToast('✨ 특별 퀘스트가 수정되었습니다.');
+            renderApp();
+          }
           return;
         }
 
-        if (action === 'adjust-student-manna' && user && user.role === 'director') {
+        if (action === 'adjust-student-manna') {
+          const targetManna = Number(fd.get('targetManna'));
+          const reason = String(fd.get('reason') || '').trim() || '관리자 만나 조정';
           const cur = Logic.getStudentManna(id);
-          const target = Number(fd.get('targetManna'));
-          const reason = String(fd.get('reason') || '').trim() || '부장 만나 금액 직접 조정';
-          const diff = target - cur;
-          if (isNaN(target)) return;
-          if (diff === 0) return showToast('변경된 금액이 없습니다.', 'info');
-          Logic.addManna(id, diff, 'adjust', reason + ' (' + cur + '→' + target + ')', user.name);
-          showToast('🪙 만나 금액이 ' + target.toLocaleString() + ' 만나로 조정되었습니다!');
+          const diff = targetManna - cur;
+          if (diff === 0) { showToast('현재 만나 금액과 동일합니다.', 'info'); return; }
+          Logic.addManna(id, diff, 'adjust', reason, user ? user.name : '관리자');
+          showToast('🪙 만나가 ' + targetManna.toLocaleString() + ' 만나로 수정되었습니다.');
           renderApp();
           return;
         }
 
-        if (action === 'admin-update-pw' && user && user.role === 'director') {
-          const targetUser = Logic.getUser(id);
-          const nextPw = String(fd.get('password') || '').trim();
-          if (!targetUser || nextPw.length < 4) return showToast('비밀번호는 4자리 이상이어야 합니다.', 'error');
-          targetUser.password = nextPw;
+        if (action === 'admin-update-pw') {
+          const u = Logic.getUser(id);
+          const pw = String(fd.get('password') || '').trim();
+          if (u && pw) {
+            u.password = pw;
+            Store.save();
+            showToast('🔐 [' + u.name + '] 비밀번호가 저장되었습니다.');
+          }
+          return;
+        }
+
+        if (action === 'save-event-config') {
+          const s = Store.state.settings;
+          s.activeEventType = String(fd.get('activeEventType') || 'festival2027');
+          s.activeEventRoundId = String(fd.get('activeEventRoundId') || todayStr()).trim();
+          s.eventContent.bannerTitle = String(fd.get('bannerTitle') || '').trim();
+          s.eventContent.bannerSub = String(fd.get('bannerSub') || '').trim();
           Store.save();
-          showToast('🔐 ' + targetUser.name + '님의 비밀번호가 저장되었습니다!');
+          showToast('🎉 이벤트 기본 설정이 저장되었습니다.');
           renderApp();
           return;
         }
 
-        // 이벤트 관리 저장 (부장 + 레크레이션 담당선생님)
-        if (action === 'save-event-config' && Logic.isRecreationManager(user)) {
-          Store.state.settings.activeEventType = String(fd.get('activeEventType') || 'festival2027');
-          Store.state.settings.activeEventRoundId = String(fd.get('activeEventRoundId') || todayStr()).trim();
-          Store.state.settings.eventContent.bannerTitle = String(fd.get('bannerTitle') || '').trim();
-          Store.state.settings.eventContent.bannerSub = String(fd.get('bannerSub') || '').trim();
-          Store.save();
-          showToast('🎉 금주 이벤트 설정이 저장되었습니다!');
-          renderApp();
-          return;
-        }
-
-        if (action === 'save-event-bingo' && Logic.isRecreationManager(user)) {
+        if (action === 'save-event-bingo') {
           const bg = Store.state.settings.eventContent.bingo;
           bg.title = String(fd.get('bingoTitle') || '').trim();
           bg.desc = String(fd.get('bingoDesc') || '').trim();
           bg.inputPlaceholder = String(fd.get('bingoPlaceholder') || '').trim();
-          bg.prompts = [0,1,2,3,4,5,6,7,8].map(function (i) {
-            return String(fd.get('p' + i) || '').trim() || ('미션 ' + (i + 1));
-          });
+          const newPrompts = [];
+          for (let i = 0; i < 9; i++) newPrompts.push(String(fd.get('p' + i) || '').trim() || ('미션 ' + (i + 1)));
+          bg.prompts = newPrompts;
           Store.save();
-          showToast('🧩 3×3 빙고 내용이 저장되었습니다!');
+          showToast('🧩 빙고 9칸 내용이 저장되었습니다.');
           renderApp();
           return;
         }
 
-        if (action === 'save-event-quiz-meta' && Logic.isRecreationManager(user)) {
+        if (action === 'save-event-quiz-meta') {
           const qz = Store.state.settings.eventContent.quiz;
           qz.mode = String(fd.get('quizMode') || 'name_auto');
           qz.title = String(fd.get('quizTitle') || '').trim();
           qz.desc = String(fd.get('quizDesc') || '').trim();
           Store.save();
-          showToast('🧠 이벤트 퀴즈 설정이 저장되었습니다!');
+          showToast('🧠 이벤트 퀴즈 설정이 저장되었습니다.');
           renderApp();
           return;
         }
 
-        if (action === 'save-event-mc' && Logic.isRecreationManager(user)) {
+        if (action === 'save-event-mc') {
           const list = Store.state.settings.eventContent.quiz.customQuestions;
           const item = {
             id: id || genId('EQ'),
@@ -5367,17 +5340,15 @@
           if (id) {
             const idx = list.findIndex(function (x) { return x.id === id; });
             if (idx !== -1) list[idx] = item;
-          } else {
-            list.push(item);
-          }
+          } else list.push(item);
           Store.save();
           closeModal();
-          showToast('📋 이벤트 4지선다 문제가 저장되었습니다!');
+          showToast('📋 이벤트 4지선다 문제가 저장되었습니다.');
           renderApp();
           return;
         }
 
-        if (action === 'save-event-ox' && Logic.isRecreationManager(user)) {
+        if (action === 'save-event-ox') {
           const list = Store.state.settings.eventContent.quiz.oxQuestions;
           const item = {
             id: id || genId('EOX'),
@@ -5387,43 +5358,42 @@
           if (id) {
             const idx = list.findIndex(function (x) { return x.id === id; });
             if (idx !== -1) list[idx] = item;
-          } else {
-            list.push(item);
-          }
+          } else list.push(item);
           Store.save();
           closeModal();
-          showToast('⚡ 이벤트 OX 문제가 저장되었습니다!');
+          showToast('⚡ 이벤트 O/X 문제가 저장되었습니다.');
           renderApp();
           return;
         }
 
-        if (action === 'save-event-rolling' && Logic.isRecreationManager(user)) {
+        if (action === 'save-event-rolling') {
           const rc = Store.state.settings.eventContent.rolling;
           rc.title = String(fd.get('rTitle') || '').trim();
           rc.toPlaceholder = String(fd.get('rTo') || '').trim();
           rc.textPlaceholder = String(fd.get('rText') || '').trim();
           rc.btnText = String(fd.get('rBtn') || '').trim();
           Store.save();
-          showToast('💌 롤링페이퍼 주제가 저장되었습니다!');
+          showToast('💌 롤링페이퍼 주제가 저장되었습니다.');
           renderApp();
           return;
         }
 
-        // 주일 운영 / 2부 퀴즈 / 클라우드 DB 저장 (부장 전용)
-        if (action === 'save-sunday-ops' && user && user.role === 'director') {
-          Store.state.settings.sundayDate = String(fd.get('sundayDate') || todayStr());
-          Store.state.settings.quizTimeLimitOn = String(fd.get('quizTimeLimitOn')) === 'true';
-          Store.state.settings.memoryVerse = {
+        if (action === 'save-sunday-ops') {
+          const s = Store.state.settings;
+          s.sundayDate = String(fd.get('sundayDate') || todayStr());
+          ui.attDate = s.sundayDate;
+          s.quizTimeLimitOn = String(fd.get('quizTimeLimitOn')) === 'true';
+          s.memoryVerse = {
             ref: String(fd.get('memRef') || '').trim(),
             text: String(fd.get('memText') || '').trim()
           };
           Store.save();
-          showToast('📅 주일 운영 및 암송 말씀 설정이 저장되었습니다!');
+          showToast('📅 주일 운영·암송 설정이 저장되었습니다.');
           renderApp();
           return;
         }
 
-        if (action === 'save-sunday-quiz' && user && user.role === 'director') {
+        if (action === 'save-sunday-quiz') {
           const item = {
             id: id || genId('Q'),
             q: String(fd.get('q') || '').trim(),
@@ -5433,127 +5403,127 @@
           if (id) {
             const idx = Store.state.quizzes.findIndex(function (x) { return x.id === id; });
             if (idx !== -1) Store.state.quizzes[idx] = item;
-          } else {
-            Store.state.quizzes.push(item);
-          }
+          } else Store.state.quizzes.push(item);
           Store.save();
           closeModal();
-          showToast('🧠 2부 말씀퀴즈 문제가 저장되었습니다!');
+          showToast('🧠 2부 말씀퀴즈 문제가 저장되었습니다.');
           renderApp();
           return;
         }
 
-        if (action === 'save-cloud-db' && user && user.role === 'director') {
+        if (action === 'save-cloud-db') {
           const url = String(fd.get('url') || '').trim();
-          const anonKey = String(fd.get('anonKey') || '').trim();
-          CloudDB.saveCreds(url, anonKey);
-          if (!url || !anonKey) {
+          const key = String(fd.get('anonKey') || '').trim();
+          CloudDB.saveCreds(url, key);
+          if (!url || !key) {
             showToast('로컬 저장 모드로 전환되었습니다.', 'info');
             renderApp();
             return;
           }
-          showToast('☁️ Supabase DB 연결을 테스트하는 중...', 'info');
+          showToast('🔄 클라우드 DB 연결을 테스트하는 중...', 'info');
           CloudDB.pull().then(function (res) {
             if (!res.ok) {
-              showToast('연결 실패: ' + (res.error || '알 수 없는 오류'), 'error');
+              showToast('연결 실패: ' + (res.error || 'URL·Key 및 테이블 권한 확인'), 'error');
               renderApp();
               return;
             }
-            if (res.hasData) {
-              showToast('✅ 클라우드 DB 연결 성공! 기존 저장 데이터를 불러왔습니다.');
-              renderApp();
-            } else {
+            if (!res.hasData) {
               CloudDB.push(Store.state).then(function (pRes) {
-                if (pRes.ok) showToast('✅ 클라우드 DB 연결 성공! 현재 데이터를 첫 백업으로 올렸습니다.');
-                else showToast('업로드 실패: ' + (pRes.error || ''), 'error');
+                if (pRes.ok) showToast('✅ 클라우드 DB 연결 성공! 현재 데이터를 DB에 초기 업로드했습니다.');
+                else showToast('초기 업로드 실패: ' + (pRes.error || ''), 'error');
                 renderApp();
               });
+            } else {
+              showToast('✅ 클라우드 DB 연결 성공! 기존 DB 데이터를 불러왔습니다.');
+              renderApp();
             }
           });
+          return;
         }
       });
 
-      document.addEventListener('change', function (e) {
-        const el = e.target;
-        const kind = el.getAttribute('data-change');
-        if (!kind) return;
+      document.addEventListener('change', function (ev) {
+        const el = ev.target;
+        if (!el || !el.getAttribute) return;
+        const chType = el.getAttribute('data-change');
+        if (!chType) return;
 
-        if (kind === 'att-date') { ui.attDate = el.value || todayStr(); renderApp(); return; }
-        if (kind === 'att-group') { ui.attGroupFilter = el.value || 'ALL'; renderApp(); return; }
-        if (kind === 'rank-att-group') { ui.rankAttGroup = el.value || 'ALL'; renderApp(); return; }
-        if (kind === 'restore-json') {
+        if (chType === 'rank-att-group') { ui.rankAttGroup = el.value; renderApp(); return; }
+        if (chType === 'att-date') { ui.attDate = el.value || todayStr(); renderApp(); return; }
+        if (chType === 'att-group-filter') { ui.attGroupFilter = el.value; renderApp(); return; }
+        if (chType === 'excel-opt-change') { refreshExcelPreview(); return; }
+
+        if (chType === 'load-student-csv') {
           const file = el.files && el.files[0];
           if (!file) return;
           const reader = new FileReader();
           reader.onload = function () {
+            const buf = reader.result;
+            let text = '';
             try {
-              const parsed = JSON.parse(reader.result);
-              const uid = Store.getSessionUser();
-              Store.state = normalizeState(parsed);
-              Store.state.currentUserId = uid;
-              Store.save();
-              showToast('📤 백업 파일이 성공적으로 복원되었습니다!');
-              renderApp();
-            } catch (err) {
-              showToast('올바른 JSON 백업 파일이 아닙니다.', 'error');
-            }
-          };
-          reader.readAsText(file);
-          return;
-        }
-        if (kind === 'load-student-csv') {
-          const file = el.files && el.files[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = function () {
-            try {
-              const buf = reader.result;
-              let text = '';
-              try {
-                text = new TextDecoder('utf-8', { fatal: true }).decode(buf);
-              } catch (utfErr) {
+              text = new TextDecoder('utf-8').decode(buf);
+              if (text.indexOf('\uFFFD') !== -1) {
                 text = new TextDecoder('euc-kr').decode(buf);
               }
-              const ta = document.getElementById('excel-paste-input');
-              if (ta) {
-                ta.value = text;
-                refreshExcelPreview();
-                showToast('📂 CSV 파일을 불러왔습니다! 미리보기 확인 후 적용을 눌러주세요.');
-              }
-            } catch (err) {
-              showModalError('파일을 읽는 중 오류가 발생했습니다. 엑셀에서 복사·붙여넣기 방법을 이용해 주세요.');
+            } catch (e) {
+              text = '';
+            }
+            const ta = document.getElementById('excel-paste-input');
+            if (ta) {
+              ta.value = text;
+              refreshExcelPreview();
+              showToast('📂 CSV 파일을 불러왔습니다! 미리보기를 확인 후 적용해 주세요.');
             }
           };
           reader.readAsArrayBuffer(file);
           el.value = '';
           return;
         }
-        if (kind === 'excel-opt-change') {
-          refreshExcelPreview();
+
+        if (chType === 'restore-json') {
+          const file = el.files && el.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = function () {
+            try {
+              const parsed = JSON.parse(String(reader.result || '{}'));
+              const keepUid = Store.getSessionUser();
+              Store.state = normalizeState(parsed);
+              Store.state.currentUserId = keepUid;
+              Store.save();
+              showToast('📤 백업파일이 성공적으로 복원되었습니다!');
+              renderApp();
+            } catch (e) {
+              showToast('올바른 JSON 백업파일이 아닙니다.', 'error');
+            }
+          };
+          reader.readAsText(file, 'utf-8');
+          el.value = '';
           return;
         }
       });
 
-      document.addEventListener('input', function (e) {
-        const el = e.target;
-        const kind = el.getAttribute('data-input');
-        if (kind === 'memory-live') {
-          const acc = calcTextAccuracy(Store.state.settings.memoryVerse.text, el.value);
+      document.addEventListener('input', function (ev) {
+        const el = ev.target;
+        if (!el || !el.getAttribute) return;
+        const inType = el.getAttribute('data-input');
+        if (!inType) return;
+
+        if (inType === 'memory-live') {
           const badge = document.getElementById('mem-acc-badge');
-          if (badge) {
-            badge.textContent = '정확도: ' + acc + '%';
-            badge.className = 'badge ' + (acc >= 85 ? 'b-emerald' : (acc >= 50 ? 'b-gold' : 'b-slate'));
-          }
+          if (!badge) return;
+          const acc = calcTextAccuracy(Store.state.settings.memoryVerse.text, el.value);
+          badge.textContent = '정확도: ' + acc + '%';
+          badge.className = 'badge ' + (acc >= 85 ? 'b-emerald' : 'b-slate');
           return;
         }
-        if (kind === 'excel-paste') {
+        if (inType === 'excel-paste') {
           refreshExcelPreview();
+          return;
         }
       });
 
-      /* =======================================================================
-         10. 앱 시작 (Bootstrap) & 백그라운드 이탈 감지
-         ======================================================================= */
+      /* 안드로이드·아이폰 공통: 다른 앱/백그라운드 전환 시 충전 타이머 즉시 일시정지 */
       document.addEventListener('visibilitychange', function () {
         const user = Logic.getCurrentUser();
         if (!user || user.role !== 'student') return;
@@ -5563,37 +5533,36 @@
         if (document.hidden) {
           if (ch.lastTickAt !== null) {
             Logic.pauseCharge(user.id, 'background');
+            releaseWakeLock();
           }
-          releaseWakeLock();
         } else {
-          const latest = Logic.getChargeState(user.id);
-          if (latest && latest.pausedReason === 'background') {
-            showToast('⚠️ 다른 앱(백그라운드) 이탈이 감지되어 충전이 일시정지되었습니다.', 'error');
-            if (latest.sleepMode) renderSleepOverlay();
-            else if (document.getElementById('charge-live-time')) openChargeModal();
-            renderApp();
-          } else if (latest && latest.lastTickAt !== null) {
-            requestWakeLock();
-          }
+          if (ch.sleepMode) renderSleepOverlay();
+          else if (document.getElementById('charge-live-time')) openChargeModal();
+          renderApp();
         }
       });
 
+      /* =======================================================================
+         10. 앱 초기화 (window.onload)
+         ======================================================================= */
       window.onload = function () {
-        Store.load();
-        initBatteryMonitor();
-        ui.attDate = Store.state.settings.sundayDate || todayStr();
-        renderApp();
-
-        if (CloudDB.isConfigured()) {
-          CloudDB.pull().then(function (res) {
-            if (res && res.ok && res.hasData) {
-              ui.attDate = Store.state.settings.sundayDate || todayStr();
-              renderApp();
-            }
-            processIncomingQr();
-          });
-        } else {
+        try {
+          Store.load();
+          ui.attDate = Store.state.settings.sundayDate || todayStr();
+          initBatteryMonitor();
+          renderApp();
           processIncomingQr();
+
+          if (CloudDB.isConfigured()) {
+            CloudDB.pull().then(function (res) {
+              if (res && res.ok && res.hasData) {
+                ui.attDate = Store.state.settings.sundayDate || todayStr();
+                renderApp();
+              }
+            });
+          }
+        } catch (err) {
+          showFatalRecovery(err && err.message ? err.message : String(err));
         }
       };
     })();
